@@ -1,14 +1,46 @@
+import { codexAsk } from "@/lib/codex.ts";
 import { dispatch, providerFor } from "@/lib/dispatch";
 import { BudgetError, postEntry, usd } from "@/lib/finance";
 import { authorize, decide } from "@/lib/gate";
 import { edit, field, local, log, propose } from "@/lib/ledger";
 import { convene, office } from "@/lib/meet";
+import { changeTeam, note, operations, reviewWork, workFields } from "@/lib/operations";
 import { proposeResearch } from "@/lib/research";
+import { available } from "@/lib/roles";
 export async function POST(request: Request) {
   if (!local(request, 4310)) return new Response(null, { status: 403 });
   try {
     const f = await request.formData(),
       op = field(f, "op");
+    if (op === "manage") {
+      try {
+        authorize(field(f, "key"));
+        await edit((s) => {
+          const c = office(s);
+          const action = field(f, "action");
+          if (action === "department" || action === "chair") {
+            if (
+              c.meetings.some((m) => m.status === "collecting") ||
+              s.requests.some((q) => q.draft?.state === "running")
+            )
+              throw Error("Wait for active round");
+            if (action === "department") changeTeam(s, f);
+            else {
+              const name = field(f, "chair");
+              if (name !== "Neutral" && !available(s, name)) throw Error("Invalid chair");
+              operations(s).chair = name;
+              log(s, `Chair · ${name}`);
+            }
+          } else if (action === "review") reviewWork(s, f);
+          else if (action === "note") note(s, f);
+          else throw Error("Unknown operation");
+          c.revision++;
+        });
+        return Response.redirect("http://127.0.0.1:4310/operations", 303);
+      } catch {
+        return Response.redirect("http://127.0.0.1:4310/operations?error=1", 303);
+      }
+    }
     if (op === "finance") {
       try {
         authorize(field(f, "key"));
@@ -33,13 +65,17 @@ export async function POST(request: Request) {
     else if (op === "meet") {
       const mode = field(f, "mode");
       if (mode !== "simulation") authorize(field(f, "key"));
+      const hosted = f.get("hosted") === "codex";
+      if (hosted && (mode === "simulation" || f.get("consent") !== "yes"))
+        throw Error("Explicit approval required");
       const seats = f.getAll("seat").map(String);
       await convene(
         field(f, "brief", 1800),
         mode,
         false,
-        undefined,
+        hosted ? codexAsk : undefined,
         f.has("selectSeats") ? seats : undefined,
+        hosted,
       );
     } else
       await edit((s) => {
@@ -47,9 +83,9 @@ export async function POST(request: Request) {
         if (op === "propose") {
           propose(s, {
             action: "assign",
-            recipient: field(f, "owner"),
+            ...workFields(s, f),
             provider: providerFor(field(f, "owner")),
-            artifact: field(f, "draft", 1800),
+
             cents: usd(f),
           });
         } else if (op === "settings") {

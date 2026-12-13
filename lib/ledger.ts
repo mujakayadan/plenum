@@ -5,19 +5,24 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 export function org() {
-  const name = process.env.EVP_ORG ?? "studio";
+  return checked(process.env.EVP_ORG ?? "studio");
+}
+function checked(name: string) {
   if (!/^[a-z][a-z0-9-]{0,39}$/.test(name)) throw Error("Invalid organization");
   return name;
 }
-function root() {
+function root(name = org()) {
   return join(
     /* turbopackIgnore: true */ process.env.EVP_HOME ?? join(homedir(), ".openevp"),
-    org(),
+    checked(name),
   );
 }
 export type Terms = {
   organization: string;
   department?: string;
+  dependsOn?: string;
+  deadline?: string;
+  criteria?: string;
   action: "appoint" | "assign";
   recipient: string;
   provider: string;
@@ -33,6 +38,7 @@ export type RequestRecord = {
   status: "pending" | "approved" | "rejected" | "revoked" | "executed" | "suspended" | "terminated";
   draft?: { state: "running" | "ready" | "failed" | "discarded"; text: string };
   receipt?: string;
+  review?: { accepted: boolean; note: string; at: string };
   signature?: string;
 };
 export type Entry = { at: string; summary: string };
@@ -42,6 +48,8 @@ export type Ledger = {
   cabinet?: unknown;
   market?: unknown;
   finance?: unknown;
+  departments?: string[];
+  operations?: unknown;
 };
 export function digest(data: unknown) {
   return createHash("sha256").update(JSON.stringify(data)).digest("hex");
@@ -62,9 +70,9 @@ export function propose(s: Ledger, data: Omit<Terms, "organization" | "expires" 
   log(s, `Requested ${terms.action} · ${terms.recipient} · ${item.id}`);
   return item.id;
 }
-export async function read(): Promise<Ledger> {
+export async function read(name = org()): Promise<Ledger> {
   try {
-    return JSON.parse(await readFile(join(root(), "ledger.json"), "utf8"));
+    return JSON.parse(await readFile(join(root(name), "ledger.json"), "utf8"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { events: [], requests: [] };
     throw error;

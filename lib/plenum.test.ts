@@ -7,7 +7,7 @@ import { decide, execute } from "./gate.ts";
 import { edit, type Ledger, propose, read } from "./ledger.ts";
 import { type Ask, convene, deliberate, due, office } from "./meet.ts";
 
-import { roles } from "./roles.ts";
+import { defaultSeats } from "./roles.ts";
 
 const key = randomUUID();
 beforeEach(() => {
@@ -59,7 +59,7 @@ it("seals each opinion until every role has answered", async () => {
   const seen: string[] = [];
   const ask: Ask = async (name, mandate, brief) => {
     if (name === "Chair" || name === "Challenger") {
-      expect(seen).toHaveLength(roles.length);
+      expect(seen).toHaveLength(defaultSeats.length);
       for (const role of seen) expect(brief).toContain(role);
     } else {
       expect(brief).toBe("common");
@@ -70,7 +70,7 @@ it("seals each opinion until every role has answered", async () => {
   };
   const result = await deliberate("adversarial", "common", ask, async () => true);
   expect(result.review).toBe("Challenger");
-  expect(result.positions).toHaveLength(roles.length);
+  expect(result.positions).toHaveLength(defaultSeats.length);
   expect(result.summary).toContain("Chair");
 });
 it("skips unchanged work and duplicate days", () => {

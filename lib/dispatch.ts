@@ -20,7 +20,17 @@ export async function dispatch(id: string, hash: string, key: string) {
     if (!role || providerFor(role.name) !== q.terms.provider) throw Error("Provider changed");
     if (q.terms.provider === "Local record only") return;
     q.draft = { state: "running", text: "" };
-    return { role, brief: q.terms.artifact, receipt };
+    return {
+      role,
+      brief: [
+        q.terms.artifact,
+        q.terms.criteria && `Acceptance: ${q.terms.criteria}`,
+        q.terms.deadline && `Due: ${q.terms.deadline}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      receipt,
+    };
   });
   if (!assignment) return;
   const { role, brief, receipt } = assignment;
@@ -29,7 +39,7 @@ export async function dispatch(id: string, hash: string, key: string) {
     text = (
       await infer(
         role.name,
-        `Prepare an internal draft as EVP ${role.name}. ${role.mandate} Include uncertainties and next steps. Do not claim to have published or purchased anything.`,
+        `Prepare an internal draft as EVP ${role.name}. ${role.mandate} ${"workflow" in role ? role.workflow : ""} Include uncertainties and next steps. Do not claim to have published or purchased anything.`,
         brief,
       )
     ).text;

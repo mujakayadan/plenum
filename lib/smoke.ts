@@ -10,9 +10,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import { read } from "./ledger.ts";
 import { office } from "./meet.ts";
 
-import { roles } from "./roles.ts";
+import { defaultSeats } from "./roles.ts";
 
-const count = roles.length;
+const count = defaultSeats.length;
 const home = await mkdtemp(join(tmpdir(), "evp-check-"));
 const key = randomUUID();
 process.env.EVP_HOME = home;
@@ -89,10 +89,23 @@ try {
     assert.equal(r.status, 303, op);
     assert.equal(
       r.headers.get("location"),
-      origin + (failure === "budget" ? "/?error=budget" : failure ? "/?error=1" : "/"),
+      origin +
+        (op === "manage"
+          ? `/operations${failure ? "?error=1" : ""}`
+          : failure === "budget"
+            ? "/?error=budget"
+            : failure
+              ? "/?error=1"
+              : "/"),
       op,
     );
   }
+  await post(
+    "manage",
+    { action: "department", role: "Creative", state: "appoint", key: "invalid" },
+    true,
+  );
+  await post("meet", { brief: "Pilot", mode: "independent", hosted: "codex", key }, true);
   await post("meet", { brief: "Pilot", mode: "simulation" });
   assert.equal(office(await read()).meetings[0]?.positions.length, count);
   await post("meet", { brief: "Pilot", mode: "adversarial", key });
@@ -107,6 +120,16 @@ try {
   await post("execute", launch, true);
   assert.equal((await read()).requests[0]?.draft?.text, `opinion-${count + 3}`);
   assert.equal(calls, count + 3);
+  await post("manage", {
+    action: "review",
+    id: task.id,
+    note: "Verified prototype",
+    result: "accept",
+    key,
+  });
+  assert.equal((await read()).requests[0]?.review?.accepted, true);
+  await post("manage", { action: "department", role: "Creative", state: "appoint", key });
+  assert.ok((await read()).departments?.includes("Creative"));
   await post("open", { title: "Artist", brief: "Trial", cap: "500", minimum: "75" });
   async function jobState() {
     return ((await read()).market as Array<{ id: string; bids: { id: string }[] }>)[0];

@@ -1,6 +1,7 @@
 import { org, type RequestRecord, read } from "@/lib/ledger";
 import { type Meeting, office } from "@/lib/meet";
-import { roles } from "@/lib/roles";
+import { chairFor, ready } from "@/lib/operations";
+import { roster } from "@/lib/roles";
 import Refresh from "./refresh";
 import RoundForm from "./round-form";
 import { Frame, Input, Money, Op } from "./ui";
@@ -9,7 +10,18 @@ const endpoint = "/api/office";
 function Key() {
   return <Input name="key" label="Director key" kind="password" />;
 }
-function MapView({ meeting }: { meeting: Meeting | undefined }) {
+function MapView({
+  meeting,
+  roles,
+  chair,
+}: {
+  meeting: Meeting | undefined;
+  roles: ReturnType<typeof roster>;
+  chair: string;
+}) {
+  const rows = Math.ceil(roles.length / 2),
+    height = rows * 82 + 18,
+    center = height / 2;
   const state =
     meeting?.status === "collecting"
       ? "Assessing"
@@ -20,45 +32,40 @@ function MapView({ meeting }: { meeting: Meeting | undefined }) {
         : "Standby";
   return (
     <div className="map">
-      <svg viewBox="0 0 630 330" role="img" aria-label={`Plenum executive seats · ${state}`}>
+      <svg
+        viewBox={`0 0 630 ${height}`}
+        role="img"
+        aria-label={`Plenum executive seats · ${state}`}
+      >
         <title>Departments report to the chair</title>
         {roles.map((r, i) => {
-          const [x, y] = (
-            [
-              [112, 58],
-              [315, 45],
-              [518, 58],
-              [112, 272],
-              [315, 285],
-              [518, 272],
-              [519, 165],
-            ] as const
-          )[i] ?? [0, 0];
+          const x = i % 2 ? 508 : 122,
+            y = 50 + Math.floor(i / 2) * 82;
           return (
             <g key={r.name}>
               <path
-                d={`M315 163 L${x} ${y}`}
+                d={`M315 ${center} L${x} ${y}`}
                 stroke="#93ad9c"
                 strokeWidth="1.7"
                 strokeDasharray={meeting?.status === "collecting" ? "5 4" : undefined}
               />
               <rect
-                x={x - 80}
+                x={x - 102}
                 y={y - 32}
-                width="160"
+                width="204"
                 height="64"
                 rx="13"
                 fill="white"
                 stroke="#c3d4c7"
               />
-              <circle cx={x - 55} cy={y} r="13" fill="#dfefdc" />
-              <text x={x - 55} y={y + 5} textAnchor="middle" fill="#265644">
+              <circle cx={x - 81} cy={y} r="13" fill="#dfefdc" />
+              <text x={x - 81} y={y + 5} textAnchor="middle" fill="#265644">
                 {r.name[0]}
               </text>
-              <text x={x - 32} y={y - 2} fill="#173c32">
+              <text x={x - 56} y={y - 2} fill="#173c32">
                 {r.name}
               </text>
-              <text className="sub" x={x - 32} y={y + 16} fill="#5c706b">
+              <text className="sub" x={x - 56} y={y + 16} fill="#5c706b">
                 {meeting && !meeting.seats.includes(r.name)
                   ? "Standby"
                   : meeting?.status === "collecting" && meeting.sealed.includes(r.name)
@@ -68,12 +75,12 @@ function MapView({ meeting }: { meeting: Meeting | undefined }) {
             </g>
           );
         })}
-        <rect x="242" y="134" width="146" height="62" rx="31" fill="#123d35" />
-        <text x="315" y="162" fill="#fff" textAnchor="middle">
-          Plenum
+        <rect x="242" y={center - 31} width="146" height="62" rx="31" fill="#123d35" />
+        <text x="315" y={center - 4} fill="#fff" textAnchor="middle">
+          Chair
         </text>
-        <text className="sub" x="315" y="179" fill="#d9f4af" textAnchor="middle">
-          Meeting chair
+        <text className="sub" x="315" y={center + 14} fill="#d9f4af" textAnchor="middle">
+          {chair}
         </text>
       </svg>
     </div>
@@ -89,11 +96,14 @@ function Minutes({ m }: { m: Meeting }) {
         <time>{new Date(m.started).toISOString().slice(0, 16).replace("T", " ")} UTC</time>
       </div>
       <p>{m.brief}</p>
+      <p className="muted">
+        Chair · {m.chair ?? "Neutral"}
+        {m.hostedConsentAt && " · Codex authorized for this round"}
+      </p>
       <p>{m.summary}</p>
       {m.status === "failed" && (
         <p className="error">
-          Round failed. Check the local inference service and model configuration. No decision
-          issued.
+          Round failed. Check the selected provider and model configuration. No decision issued.
         </p>
       )}
       {m.status === "collecting" && (
@@ -136,7 +146,7 @@ function Minutes({ m }: { m: Meeting }) {
     </article>
   );
 }
-function Decision({ q }: { q: RequestRecord }) {
+function Decision({ q, blocked }: { q: RequestRecord; blocked: boolean }) {
   const t = q.terms,
     expired = Date.now() >= t.expires && ["pending", "approved"].includes(q.status);
   return (
@@ -148,6 +158,18 @@ function Decision({ q }: { q: RequestRecord }) {
         <span className="badge warn">{expired ? "Expired" : q.status}</span>
       </div>
       <p>{t.artifact}</p>
+      {q.review && (
+        <p>
+          {q.review.accepted ? "Accepted" : "Returned"} · {q.review.note}
+        </p>
+      )}
+      {t.deadline && <p>Due · {t.deadline}</p>}
+      {t.criteria && <p>Acceptance · {t.criteria}</p>}
+      {t.dependsOn && (
+        <p className="muted">
+          Prerequisite · {t.dependsOn} · {blocked ? "Awaiting acceptance" : "Accepted"}
+        </p>
+      )}
       {q.draft && (
         <details open>
           <summary>Internal draft · {q.draft.state}</summary>
@@ -176,13 +198,13 @@ function Decision({ q }: { q: RequestRecord }) {
           <div className="actions">
             {q.status === "pending" && (
               <>
-                <Op name="approve">Approve once</Op>
+                {!blocked && <Op name="approve">Approve once</Op>}
                 <Op name="reject">Reject</Op>
               </>
             )}
             {q.status === "approved" && (
               <>
-                <Op name="execute">Activate locally</Op>
+                {!blocked && <Op name="execute">Activate locally</Op>}
                 <Op name="revoke">Revoke</Op>
               </>
             )}
@@ -201,6 +223,7 @@ export default async function Home({
 }) {
   const { error } = await searchParams;
   const s = await read(),
+    roles = roster(s),
     c = office(s),
     latest = c.meetings[0];
   const pending = s.requests.filter(
@@ -215,6 +238,9 @@ export default async function Home({
           <h1>Executive forum</h1>
         </div>
         <div className="actions">
+          <a className="button secondary" href="http://127.0.0.1:4310/operations">
+            Operations
+          </a>
           <a className="button secondary" href="http://127.0.0.1:4310/finance">
             Finance
           </a>
@@ -245,7 +271,7 @@ export default async function Home({
               <h2>Executive cabinet</h2>
               <span className="badge">{latest?.status ?? "Ready to convene"}</span>
             </div>
-            <MapView meeting={latest} />
+            <MapView roles={roles} chair={chairFor(s)} meeting={latest} />
             <div className="stats">
               <div>
                 <small>Departments</small>
@@ -275,7 +301,9 @@ export default async function Home({
             {roles.map((r) => (
               <details key={r.name}>
                 <summary>EVP {r.name}</summary>
+                {"title" in r && <strong>{r.title}</strong>}
                 <p>{r.mandate}</p>
+                {"workflow" in r && <p>{r.workflow}</p>}
                 <p className="muted">
                   {r.metric} · Countermetric — {r.counter}
                 </p>
@@ -329,14 +357,29 @@ export default async function Home({
                   <option value="adversarial">Adversarial · add challenge</option>
                 </select>
               </label>
+              <details>
+                <summary>Model provider · local by default</summary>
+                <label>
+                  Provider
+                  <select name="hosted">
+                    <option value="local">Local model</option>
+                    <option value="codex">Codex CLI · hosted</option>
+                  </select>
+                </label>
+                <label className="seat">
+                  <input type="checkbox" name="consent" value="yes" />I authorize sending this
+                  round’s brief, organization preferences, applicable financial totals, department
+                  context and responses to Codex. Usage may count against my plan.
+                </label>
+              </details>
               <label>
                 Director key for model runs
                 <input type="password" name="key" autoComplete="off" />
               </label>
             </RoundForm>
             <p className="muted">
-              Simulations illustrate the process. Independent rounds use a local model and reveal
-              positions together.
+              Simulations illustrate the process. Independent rounds use separate contexts and
+              reveal positions together.
             </p>
           </section>
           <section id="research">
@@ -360,7 +403,7 @@ export default async function Home({
               </p>
             )}
             {s.requests.map((q) => (
-              <Decision key={q.id} q={q} />
+              <Decision key={q.id} q={q} blocked={!ready(s, q)} />
             ))}
             <details>
               <summary>+ Propose assignment</summary>
@@ -379,6 +422,32 @@ export default async function Home({
                   limit={1800}
                   kind="area"
                 />
+                <label>
+                  Due date (optional)
+                  <input name="deadline" type="date" />
+                </label>
+                <label>
+                  Acceptance criteria
+                  <input name="criteria" maxLength={500} />
+                </label>
+                <label>
+                  Prerequisite
+                  <select name="dependsOn">
+                    <option value="">None</option>
+                    {s.requests
+                      .filter(
+                        (q) =>
+                          q.terms.action === "assign" &&
+                          ["pending", "approved", "executed"].includes(q.status) &&
+                          q.review?.accepted !== false,
+                      )
+                      .map((q) => (
+                        <option key={q.id} value={q.id}>
+                          {q.terms.recipient} · {q.terms.artifact.slice(0, 50)}
+                        </option>
+                      ))}
+                  </select>
+                </label>
                 <label>
                   Estimated cost in USD
                   <input

@@ -2,6 +2,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto
 import { checkBudget } from "./finance.ts";
 import { digest, type Ledger, log, org } from "./ledger.ts";
 import { office } from "./meet.ts";
+import { enforce } from "./operations.ts";
 
 export function authorize(secret: string) {
   const expected = process.env.EVP_DIRECTOR_KEY;
@@ -27,6 +28,7 @@ export function decide(s: Ledger, id: string, expected: string, op: string, secr
   else if (op === "terminate" && (q.status === "executed" || q.status === "suspended"))
     q.status = "terminated";
   else if (op === "approve" && q.status === "pending" && q.terms.expires > Date.now()) {
+    enforce(s, q);
     checkBudget(s, q, Date.now());
     q.signature = sign(id, expected);
     q.status = "approved";
@@ -51,6 +53,7 @@ export function execute(s: Ledger, id: string, expected: string, now = Date.now(
     q.terms.cents < 0
   )
     throw Error("No valid grant");
+  enforce(s, q);
   checkBudget(s, q, now);
   q.status = "executed";
   q.receipt = randomUUID();

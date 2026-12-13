@@ -34,7 +34,7 @@ export default function RoundForm({ children }: { children: ReactNode }) {
       {children}
       {failed && (
         <p role="alert" className="error">
-          Check the selected seats, director key, active meeting and local model.
+          Check the selected seats, director key, active meeting, provider and hosted consent.
         </p>
       )}
       <input name="op" type="hidden" value="meet" />

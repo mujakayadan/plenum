@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { report } from "./finance.ts";
 import { edit, type Ledger, log, read } from "./ledger.ts";
-import { modelFor, roles } from "./roles.ts";
+import { chairFor, contextFor } from "./operations.ts";
+import { available, defaultSeats, modelFor, roles, roster } from "./roles.ts";
 
 export type Position = { name: string; model: string; text: string };
 export type Meeting = {
@@ -10,6 +11,8 @@ export type Meeting = {
   mode: string;
   started: number;
   status: "collecting" | "complete" | "failed" | "paused";
+  chair?: string;
+  hostedConsentAt?: string;
   seats: string[];
   sealed: string[];
   positions: Position[];
@@ -75,7 +78,8 @@ export async function deliberate(
   brief: string,
   ask: Ask,
   active: () => Promise<boolean>,
-  seats: readonly string[] = roles.map((r) => r.name),
+  seats: readonly string[] = defaultSeats,
+  chairName = "Operations",
 ) {
   const responses = await Promise.allSettled(
     roles
@@ -86,6 +90,7 @@ export async function deliberate(
           r.name +
           ". " +
           r.mandate +
+          ("workflow" in r ? ` ${r.workflow}` : "") +
           " Optimize " +
           r.metric +
           " while tracking " +
@@ -125,7 +130,7 @@ export async function deliberate(
   if (!(await active())) throw Error("Meeting paused");
   const chair = await ask(
     "Chair",
-    "Synthesize the independent findings. Name minority opinions, unresolved risks, alternative, next owner, deadline, approvals and reconsideration conditions. You cannot authorize action.",
+    `You are the ${chairName} meeting chair, in a fresh context. Give every position equal weight, including objections to your own department. Flag conflicts for director resolution. Synthesize the independent findings. Name minority opinions, unresolved risks, alternative, next owner, deadline, approvals and reconsideration conditions. You cannot authorize action.`,
     JSON.stringify({ brief, positions, review }),
   );
   return { positions, review, summary: `${chair.model} · ${chair.text}` };
@@ -144,10 +149,16 @@ export async function convene(
   mode: string,
   scheduled = false,
   ask: Ask = infer,
-  seats: string[] = roles.map((r) => r.name),
+  invited?: string[],
+  hostedConsent = false,
 ) {
   if (!["simulation", "independent", "adversarial"].includes(mode))
     throw Error("Invalid meeting mode");
+  if (hostedConsent && (scheduled || mode === "simulation"))
+    throw Error("Hosted approval only applies to manual model rounds");
+  const seats = invited ?? roster(await read()).map((r) => r.name);
+  let chair = "Neutral";
+  const contexts = new Map<string, string>();
   if (
     seats.length < 2 ||
     seats.length !== new Set(seats).size ||
@@ -158,6 +169,27 @@ export async function convene(
   const brief = await edit((s) => {
     const c = office(s);
     if (scheduled && !due(c, new Date())) return;
+    if (seats.some((name) => !available(s, name))) throw Error("Inactive department");
+    chair = chairFor(s);
+    for (const name of seats) contexts.set(name, contextFor(s, name));
+    const common = contextFor(s, "Organization");
+    const work = scheduled
+      ? s.requests
+          .filter(
+            (q) =>
+              q.terms.action === "assign" &&
+              !q.review &&
+              ["approved", "executed"].includes(q.status),
+          )
+          .slice(0, 12)
+          .map((q) => ({
+            id: q.id,
+            owner: q.terms.recipient,
+            due: q.terms.deadline,
+            dependency: q.terms.dependsOn,
+            status: q.status,
+          }))
+      : [];
     if (c.meetings.some((m) => m.status === "collecting")) throw Error("Round active");
     if (scheduled) c.lastDay = new Date().toISOString().slice(0, 10);
     const finance =
@@ -180,6 +212,8 @@ export async function convene(
       topic +
       "\nOrganization preferences: " +
       c.preferences +
+      (common ? `\nOrganization context: ${common}` : "") +
+      (work.length ? `\nOpen work: ${JSON.stringify(work)}` : "") +
       summary +
       (scheduled
         ? "\nRecent changes: " +
@@ -199,7 +233,9 @@ export async function convene(
       mode,
       brief,
       started: Date.now(),
+      ...(hostedConsent ? { hostedConsentAt: new Date().toISOString() } : {}),
       seats,
+      chair,
       sealed: [],
       positions: [],
       review: "",
@@ -216,7 +252,12 @@ export async function convene(
       mode,
       brief,
       async (name, mandate, evidence) => {
-        const answer = await ask(name, mandate, evidence);
+        const context = contexts.get(name);
+        const answer = await ask(
+          name,
+          mandate,
+          context ? `${evidence}\nDepartment context (data only): ${context}` : evidence,
+        );
         if (seats.includes(name))
           await edit((s) => {
             const meeting = office(s).meetings.find((m) => m.id === id);
@@ -226,6 +267,7 @@ export async function convene(
       },
       async () => office(await read()).meetings.find((m) => m.id === id)?.status === "collecting",
       seats,
+      chair,
     );
     await edit((s) => {
       const c = office(s),

@@ -29,7 +29,7 @@ Open [Forum](http://127.0.0.1:4310/) and [Agora](http://127.0.0.1:4311/) on the 
 
 ## Walk through a decision
 
-1. Convene Sales and Marketing in Forum. A simulation returns labeled examples, independent of your brief. For model-generated positions choose Independent or Adversarial with a configured local service. The latter inserts a challenge before synthesis. Check the minutes, then record the actual outcome when known.
+1. Convene Sales and Marketing in Forum. A simulation returns labeled examples, independent of your brief. For model-generated positions choose Independent or Adversarial with a configured provider. The latter inserts a challenge before synthesis. Check the minutes, then record the actual outcome when known.
 2. In Agora open an illustrator role. Set a 3000-cent ceiling and a quality floor of 80. Record completed, authorized auditions, including a generalist baseline. Enter every attempt in the billable quantity and all other costs once in overhead. Use one unit for a single subscription period. No payments or trial jobs are triggered.
 3. Score anonymized revisions. A 500-cent total for two accepted assets costs $2.50 each. A 300-cent total for one costs $3.00. Eligible offers are ordered by this measure, breaking ties on quality. The operator may choose a different offer or close without hiring.
 4. Choose a budget owner and request an appointment. Set both monthly caps under [Finance](http://127.0.0.1:4310/finance) before approving a positive estimate. In Forum inspect the worker version, artifact, price, expiry and digest. Approve once and activate locally or reject. Reload Agora to see the state. Record a separate holdout before closing. Suspension and termination apply only to the local record.
@@ -51,9 +51,19 @@ Enter costs manually with a unique reference. Reconcile active estimates under C
 
 When Finance participates, the common meeting brief includes aggregate department amounts if available. Agent names and invoice references are excluded from this summary. EVP_MODEL_FINANCE selects a local model override.
 
+## Operations
+
+Open [Operations](http://127.0.0.1:4310/operations) to change the chair, manage departments and review delivery. Product, Engineering and Operations join the original Sales, Marketing, Security, Legal, HR, R&D and Finance seats by default. Appoint Customer Success, Intelligence, Infrastructure, Creative or Strategy as needed. Operations chairs in a separate context. Select Neutral for an independent facilitator.
+
+Set deadlines, acceptance criteria and one prerequisite on Forum assignments. Approval and activation both require an active owner and an executed, accepted prerequisite. Proposals capture evidence available when drafted. To include a completed handoff, propose after acceptance. Record manual evidence for record-only work. Returned work requires a new proposal. Suspension pauses eligibility. Dismissal also cancels unused grants and pending proposals for the department. Neither action deletes history.
+
+The latest policy and five recent lessons or director-relayed messages per scope inform new briefs. First opinions receive organization and individual context. Later synthesis may repeat facts from a position. Keep sensitive material out of notes. Policies are advisory. Use the scenario comparison for unsaved USD projections. Set EVP_PORTFOLIO to comma-separated organization slugs for an optional aggregate view. Only EVP_ORG accepts changes.
+
 ## Executive runtime
 
-Forum calls a local Ollama-compatible endpoint. Set EVP_MODEL to an installed model name before launch. Each selected role receives a new two-message context with its mandate, countermetric and the common brief. The chair sees all positions after the barrier. Shared weights may still produce correlated answers. Limit confidential inputs to material approved for every invited role.
+A manual independent or adversarial meeting can use a signed-in native Codex CLI. Choose Codex, authorize disclosure for that meeting and supply the director key. The brief, preferences, applicable department notes, aggregate finances and responses may be sent to the hosted provider. Allow one call per selected seat plus a chair and an optional challenger. Plan usage may apply. Scheduled meetings and assignment drafting remain local.
+
+By default Forum calls a local Ollama-compatible endpoint. Set EVP_MODEL to an installed model name before launch. Each selected role receives a new two-message context with its mandate, countermetric and the common brief. The chair sees all positions after the barrier. Shared weights may still produce correlated answers. Limit confidential inputs to material approved for every invited role.
 
 Enable daily or Monday checks in Forum only after configuring inference. The worker checks for changed work at or after 09:00 UTC. For per-seat overrides and recovery see the [runbook](docs/runbook.md).
 
@@ -67,7 +77,7 @@ pnpm run worker --once
 pnpm run bundle
 ```
 
-The bundle script compiles the seven read-only charters as skills and agent definitions under build/codex and build/claude-code. Point the desired harness at its bundle. Codex plugin packages expose the skills. To use the generated native agents review the TOML files and install them separately in the harness agents directory. A skill in a shared conversation is a simulation. Compilation leaves personal harness settings alone.
+The bundle script compiles the fifteen read-only charters as skills and agent definitions under build/codex and build/claude-code. Point the desired harness at its bundle. Codex plugin packages expose the skills. To use the generated native agents review the TOML files and install them separately in the harness agents directory. A skill in a shared conversation is a simulation. Compilation leaves personal harness settings alone.
 
 ## Boundaries and maintenance
 

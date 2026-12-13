@@ -1,6 +1,7 @@
 import { providerFor } from "./dispatch.ts";
 import { authorize } from "./gate.ts";
-import { edit, field, propose } from "./ledger.ts";
+import { edit, field, propose, read } from "./ledger.ts";
+import { available } from "./roles.ts";
 
 function clean(value: unknown, max: number) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -54,6 +55,7 @@ export async function literature(query: string) {
 }
 export async function proposeResearch(f: FormData) {
   authorize(field(f, "key"));
+  if (!available(await read(), "R&D")) throw Error("Inactive department");
   const query = field(f, "query", 300),
     brief = field(f, "draft", 1800);
   const evidence = await literature(query);
