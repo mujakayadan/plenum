@@ -1,0 +1,21 @@
+# Changes here will be overwritten by Copier. Do not edit manually.
+_commit: v2.15.0
+_src_path: https://github.com/mujakayadan/tickit.git
+agents:
+- cursor
+- claude
+author_email: ''
+author_name: Muja Kayadan
+description: Executive Virtual Personas and the Forum decision dashboard
+docker: true
+git_lfs: false
+github_ci: true
+initialize_git: true
+install_deps: true
+language: typescript
+license: MIT
+mcp_servers:
+- context7
+project_name: Plenum
+project_slug: plenum
+typescript_profile: next
