@@ -48,6 +48,15 @@ export const roles = [
     example:
       "Compare a small prototype with the current process on a held-out sample. Stop if it cannot cut review time by 20% without lowering quality.",
   },
+  {
+    name: "Finance",
+    mandate:
+      "Act as CFO. Review budgets, cloud and model costs, unit economics, pricing, runway and investment alternatives. Separate actuals, estimates and commitments. State uncertainty, opportunity cost, break-even assumptions and the next measurable test. Never infer revenue or cash from missing data. Challenge expenditure without authorizing payments.",
+    metric: "Sustainable cash flow and return on capital",
+    counter: "Growth and learning lost to cost cuts",
+    example:
+      "Compare incremental margin with the pilot cost. Cap the test and retain a control group to measure the cost of delaying launch.",
+  },
 ] as const;
 export function modelFor(name: string) {
   const suffix = name === "R&D" ? "RD" : name.toUpperCase();

@@ -1,0 +1,61 @@
+.finance-totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  background: var(--pine);
+  color: white;
+}
+.finance-totals small {
+  color: var(--leaf);
+}
+.finance-totals strong {
+  display: block;
+  font:
+    30px Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.budget-table {
+  overflow: auto;
+}
+.budget-table table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.budget-table th,
+.budget-table td {
+  text-align: right;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.budget-table th:first-child {
+  text-align: left;
+}
+.budget-table thead {
+  font-size: 13px;
+  color: var(--mute);
+}
+.budget-table tbody tr:first-child {
+  background: var(--wash);
+  font-weight: bold;
+}
+.budget-table progress {
+  display: block;
+  width: 104px;
+  height: 7px;
+  accent-color: #247359;
+}
+.budget-table .over {
+  color: #9e3512;
+  font-weight: bold;
+}
+@media (max-width: 850px) {
+  .finance-totals {
+    grid-template-columns: 1fr 1fr;
+  }
+  .finance-totals strong {
+    font-size: 22px;
+  }
+}

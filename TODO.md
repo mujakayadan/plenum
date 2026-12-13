@@ -31,7 +31,7 @@ Test human authority and quality evidence before a provider can be connected.
 
 **Acceptance criteria**
 
-- [x] A fixture returns six opinions, challenge and synthesis. A failed department prevents completion.
+- [x] A fixture returns seven opinions, challenge and synthesis. A failed department prevents completion.
 
 ### T-002 Evaluate workers and enforce one-use decisions
 

@@ -25,12 +25,13 @@ function MapView({ meeting }: { meeting: Meeting | undefined }) {
         {roles.map((r, i) => {
           const [x, y] = (
             [
-              [114, 72],
-              [315, 50],
-              [516, 72],
-              [114, 258],
-              [315, 280],
-              [516, 258],
+              [112, 58],
+              [315, 45],
+              [518, 58],
+              [112, 272],
+              [315, 285],
+              [518, 272],
+              [519, 165],
             ] as const
           )[i] ?? [0, 0];
           return (
@@ -154,6 +155,7 @@ function Decision({ q }: { q: RequestRecord }) {
         </details>
       )}
       <p className="muted">
+        {t.department && `${t.department} · `}
         {t.provider} · <Money cents={t.cents} /> estimate · Local only
       </p>
       <details>
@@ -213,6 +215,9 @@ export default async function Home({
           <h1>Executive forum</h1>
         </div>
         <div className="actions">
+          <a className="button secondary" href="http://127.0.0.1:4310/finance">
+            Finance
+          </a>
           <a className="button secondary" href="#research">
             R&amp;D
           </a>
@@ -226,9 +231,11 @@ export default async function Home({
       </div>
       {error && (
         <p className="error" role="alert">
-          {error === "research"
-            ? "No R&D proposal created. Check the director key, public query, Tickit read hub and index availability. Try a broader query if no papers matched."
-            : "Request declined. Check the director key, current state and local model settings."}
+          {error === "budget"
+            ? "Budget check failed. Review organization and department limits in Finance."
+            : error === "research"
+              ? "No R&D proposal created. Check the director key, public query, Tickit read hub and index availability. Try a broader query if no papers matched."
+              : "Request declined. Check the director key, current state and local model settings."}
         </p>
       )}
       <div className="grid">
@@ -372,6 +379,18 @@ export default async function Home({
                   limit={1800}
                   kind="area"
                 />
+                <label>
+                  Estimated cost in USD
+                  <input
+                    type="number"
+                    name="amount"
+                    defaultValue="0"
+                    min="0"
+                    max="999999999.99"
+                    step="0.01"
+                    required
+                  />
+                </label>
                 <Op name="propose">Request decision</Op>
               </form>
             </details>

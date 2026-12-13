@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { checkBudget } from "./finance.ts";
 import { digest, type Ledger, log, org } from "./ledger.ts";
 import { office } from "./meet.ts";
 
@@ -26,6 +27,7 @@ export function decide(s: Ledger, id: string, expected: string, op: string, secr
   else if (op === "terminate" && (q.status === "executed" || q.status === "suspended"))
     q.status = "terminated";
   else if (op === "approve" && q.status === "pending" && q.terms.expires > Date.now()) {
+    checkBudget(s, q, Date.now());
     q.signature = sign(id, expected);
     q.status = "approved";
   } else throw Error("Invalid transition");
@@ -49,6 +51,7 @@ export function execute(s: Ledger, id: string, expected: string, now = Date.now(
     q.terms.cents < 0
   )
     throw Error("No valid grant");
+  checkBudget(s, q, now);
   q.status = "executed";
   q.receipt = randomUUID();
   log(s, `Local ${q.terms.action} · ${id} · receipt ${q.receipt}`);

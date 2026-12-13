@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { report } from "./finance.ts";
 import { edit, type Ledger, log, read } from "./ledger.ts";
 import { modelFor, roles } from "./roles.ts";
 
@@ -159,10 +160,27 @@ export async function convene(
     if (scheduled && !due(c, new Date())) return;
     if (c.meetings.some((m) => m.status === "collecting")) throw Error("Round active");
     if (scheduled) c.lastDay = new Date().toISOString().slice(0, 10);
+    const finance =
+      seats.includes("Finance") && (s.finance || s.requests.some((q) => q.terms.cents > 0))
+        ? report(s)
+        : null;
+    const summary = finance
+      ? "\nBudget overview in USD cents for " +
+        finance.current +
+        " (missing limits are unset): " +
+        finance.rows
+          .filter((r) => r.limit !== undefined || r.used || r.pending)
+          .map(
+            (r) =>
+              `${r.owner} · cap ${r.limit ?? "unset"}, actual ${r.actual}, reserved ${r.reserved}, pending ${r.pending}, forecast ${r.forecast}`,
+          )
+          .join("\n")
+      : "";
     const brief =
       topic +
       "\nOrganization preferences: " +
       c.preferences +
+      summary +
       (scheduled
         ? "\nRecent changes: " +
           JSON.stringify(s.events.slice(0, 12)) +

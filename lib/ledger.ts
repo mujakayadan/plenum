@@ -17,6 +17,7 @@ function root() {
 }
 export type Terms = {
   organization: string;
+  department?: string;
   action: "appoint" | "assign";
   recipient: string;
   provider: string;
@@ -40,6 +41,7 @@ export type Ledger = {
   events: Entry[];
   cabinet?: unknown;
   market?: unknown;
+  finance?: unknown;
 };
 export function digest(data: unknown) {
   return createHash("sha256").update(JSON.stringify(data)).digest("hex");

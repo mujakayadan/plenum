@@ -73,7 +73,11 @@ try {
     }
     assert.equal((await fetch(url)).status, 200);
   }
-  async function post(op: string, data: Record<string, string>, failure = false) {
+  async function post(
+    op: string,
+    data: Record<string, string>,
+    failure: boolean | "budget" = false,
+  ) {
     const market = ["open", "bid", "request", "grade", "holdout"].includes(op);
     const origin = market ? "http://127.0.0.1:4311" : "http://127.0.0.1:4310";
     const r = await fetch(origin + (market ? "/api/market" : "/api/office"), {
@@ -83,14 +87,18 @@ try {
       redirect: "manual",
     });
     assert.equal(r.status, 303, op);
-    assert.equal(r.headers.get("location"), origin + (failure ? "/?error=1" : "/"), op);
+    assert.equal(
+      r.headers.get("location"),
+      origin + (failure === "budget" ? "/?error=budget" : failure ? "/?error=1" : "/"),
+      op,
+    );
   }
   await post("meet", { brief: "Pilot", mode: "simulation" });
   assert.equal(office(await read()).meetings[0]?.positions.length, count);
   await post("meet", { brief: "Pilot", mode: "adversarial", key });
   assert.equal(calls, count + 2);
   assert.equal(office(await read()).meetings[0]?.review, `opinion-${count + 1}`);
-  await post("propose", { owner: "R&D", draft: "Plan a prototype" });
+  await post("propose", { owner: "R&D", amount: "0", draft: "Plan a prototype" });
   const task = (await read()).requests[0];
   assert.ok(task);
   const launch = { id: task.id, digest: task.digest, key };
@@ -121,14 +129,32 @@ try {
   const bid = (await jobState())?.bids[0]?.id;
   assert.ok(bid);
   await post("grade", { job, bid, score: "92", review: "Good revision" });
-  await post("request", { job, bid });
+  await post("request", { job, bid, department: "Marketing" });
   const request = (await read()).requests[0];
   assert.ok(request);
   const form = { id: request.id, digest: request.digest, key };
   await post("approve", { ...form, key: "" }, true);
+  async function limit(owner: string, amount: string) {
+    const origin = "http://127.0.0.1:4310";
+    const result = await fetch(`${origin}/api/office`, {
+      method: "POST",
+      headers: { origin },
+      redirect: "manual",
+      body: new URLSearchParams({ op: "finance", operation: "limit", owner, amount, key }),
+    });
+    assert.equal(result.headers.get("location"), `${origin}/finance`);
+  }
+  await limit("Organization", "10.00");
+  await limit("Marketing", "4.59");
+  await post("approve", form, "budget");
+  await limit("Marketing", "4.60");
   await post("approve", form);
+  await limit("Organization", "4.59");
+  await post("execute", form, "budget");
+  await limit("Organization", "10.00");
   await post("execute", form);
   await post("execute", form, true);
+  assert.match(await (await fetch("http://127.0.0.1:4310/finance")).text(), /Local test artist/);
   await post("holdout", { job, bid, result: "Passed" });
   await post("terminate", form);
   assert.equal((await read()).requests[0]?.status, "terminated");

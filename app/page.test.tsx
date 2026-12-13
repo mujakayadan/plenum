@@ -9,5 +9,6 @@ vi.mock("./refresh", () => ({ default: () => null }));
 it("shows the workspace", async () => {
   render(await Home({ searchParams: Promise.resolve({}) }));
   expect(screen.getByRole("checkbox", { name: "R&D", hidden: true })).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "Finance", hidden: true })).toBeTruthy();
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Executive forum");
 });
