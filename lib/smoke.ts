@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { read } from "./ledger.ts";
+import { office } from "./meet.ts";
+
+const home = await mkdtemp(join(tmpdir(), "evp-check-"));
+const key = randomUUID();
+process.env.EVP_HOME = home;
+process.env.EVP_ORG = "evaluation";
+const apps = ["http://127.0.0.1:4310", "http://127.0.0.1:4311"];
+const children = [];
+let calls = 0;
+const model = createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const input = JSON.parse(body);
+  calls++;
+  const asked = input.messages[1].content;
+  const ok =
+    input.messages.length === 2 &&
+    (calls <= 5
+      ? asked === "Pilot\nOrganization preferences: "
+      : calls === 8
+        ? asked === "Write a launch brief"
+        : asked.includes("opinion-5"));
+  res.writeHead(ok ? 200 : 400, { "content-type": "application/json" });
+  res.end(JSON.stringify({ message: { content: `opinion-${calls}` } }));
+});
+model.listen(0, "127.0.0.1");
+await once(model, "listening");
+const address = model.address();
+assert.ok(address && typeof address !== "string");
+process.env.EVP_INFERENCE_PORT = String(address.port);
+try {
+  for (const [i, url] of apps.entries()) {
+    const cwd = resolve(i ? "../agora" : ".");
+    if (
+      await fetch(url).then(
+        () => true,
+        () => false,
+      )
+    )
+      throw Error("Stop the local suite before running the check");
+    const proc = spawn(
+      process.execPath,
+      ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(4310 + i)],
+      {
+        cwd,
+        env: { ...process.env, EVP_DIRECTOR_KEY: i ? "" : key, EVP_MODEL: "fixture" },
+        stdio: "inherit",
+      },
+    );
+    children.push(proc);
+    for (let j = 0; j < 60; j++) {
+      if (
+        await fetch(`${url}/api/health`).then(
+          (r) => r.ok,
+          () => false,
+        )
+      )
+        break;
+      await delay(200);
+    }
+    assert.equal((await fetch(url)).status, 200);
+  }
+  async function post(op: string, data: Record<string, string>, failure = false) {
+    const market = ["open", "bid", "request", "grade", "holdout"].includes(op);
+    const origin = market ? "http://127.0.0.1:4311" : "http://127.0.0.1:4310";
+    const r = await fetch(origin + (market ? "/api/market" : "/api/office"), {
+      method: "POST",
+      headers: { origin },
+      body: new URLSearchParams({ ...data, op }),
+      redirect: "manual",
+    });
+    assert.equal(r.status, 303, op);
+    assert.equal(r.headers.get("location"), origin + (failure ? "/?error=1" : "/"), op);
+  }
+  await post("meet", { brief: "Pilot", mode: "simulation" });
+  assert.equal(office(await read()).meetings[0]?.positions.length, 5);
+  await post("meet", { brief: "Pilot", mode: "adversarial", key });
+  assert.equal(calls, 7);
+  assert.equal(office(await read()).meetings[0]?.review, "opinion-6");
+  await post("propose", { owner: "Sales", draft: "Write a launch brief" });
+  const task = (await read()).requests[0];
+  assert.ok(task);
+  const launch = { id: task.id, digest: task.digest, key };
+  await post("approve", launch);
+  await post("execute", launch);
+  await post("execute", launch, true);
+  assert.equal((await read()).requests[0]?.draft?.text, "opinion-8");
+  assert.equal(calls, 8);
+  await post("open", { title: "Artist", brief: "Trial", cap: "500", minimum: "75" });
+  async function jobState() {
+    return ((await read()).market as Array<{ id: string; bids: { id: string }[] }>)[0];
+  }
+  const job = (await jobState())?.id;
+  assert.ok(job);
+  await post("bid", {
+    job,
+    name: "Local test artist",
+    version: "1",
+    delivery: "Runnable",
+    portfolio: "Trial",
+    price: "fixed",
+    units: "1",
+    rate: "450",
+    overhead: "10",
+    accepted: "2",
+    artifact: "Blind sample",
+  });
+  const bid = (await jobState())?.bids[0]?.id;
+  assert.ok(bid);
+  await post("grade", { job, bid, score: "92", review: "Good revision" });
+  await post("request", { job, bid });
+  const request = (await read()).requests[0];
+  assert.ok(request);
+  const form = { id: request.id, digest: request.digest, key };
+  await post("approve", { ...form, key: "" }, true);
+  await post("approve", form);
+  await post("execute", form);
+  await post("execute", form, true);
+  await post("holdout", { job, bid, result: "Passed" });
+  await post("terminate", form);
+  assert.equal((await read()).requests[0]?.status, "terminated");
+  for (const url of apps) assert.match(await (await fetch(url)).text(), /Local test artist/);
+  process.stdout.write("Forum to Agora round trip passed\n");
+} finally {
+  model.close();
+  for (const child of children) child.kill();
+  await rm(home, { recursive: true, force: true });
+}

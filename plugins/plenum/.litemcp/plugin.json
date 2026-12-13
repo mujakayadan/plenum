@@ -1,0 +1,8 @@
+{
+  "name": "plenum",
+  "displayName": "EVP Plenum",
+  "description": "Portable executive charters for evidence-based business decisions",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": { "name": "EVP Contributors" }
+}

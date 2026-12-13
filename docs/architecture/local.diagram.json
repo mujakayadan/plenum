@@ -1,0 +1,66 @@
+{
+  "title": "EVP   /   Single-operator workspace",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "owner",
+      "icon": "onprem.client.User",
+      "label": "Director"
+    },
+    {
+      "id": "plenum",
+      "icon": "programming.framework.NextJs",
+      "label": "Plenum / Forum / 4310"
+    },
+    {
+      "id": "agora",
+      "icon": "programming.framework.NextJs",
+      "label": "Agora / 4311"
+    },
+    {
+      "id": "worker",
+      "icon": "programming.language.NodeJS",
+      "label": "Meeting worker"
+    },
+    {
+      "id": "model",
+      "icon": "onprem.client.Client",
+      "label": "Local inference / 11434"
+    },
+    {
+      "id": "store",
+      "icon": "generic.storage.Storage",
+      "label": "Organization ledger"
+    }
+  ],
+  "edges": [
+    {
+      "from": "owner",
+      "to": "plenum"
+    },
+    {
+      "from": "owner",
+      "to": "agora"
+    },
+    {
+      "from": "plenum",
+      "to": "store"
+    },
+    {
+      "from": "agora",
+      "to": "store"
+    },
+    {
+      "from": "worker",
+      "to": "store"
+    },
+    {
+      "from": "worker",
+      "to": "model"
+    },
+    {
+      "from": "plenum",
+      "to": "model"
+    }
+  ]
+}

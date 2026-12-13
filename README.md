@@ -1,19 +1,58 @@
 # Plenum
 
-Executive Virtual Personas and the Forum decision dashboard
+Convene independent executives, review dissent and authorize local work in Forum.
 
-## Development
+Part of **EVP — Executive Virtual Personas**. Your company. Your executives. Your decisions.
 
-Requires Node.js 24+ and pnpm (`corepack enable`).
+[Preview the workspace](docs/preview.png)
 
-```shell
-pnpm install
-pnpm dev
+## Run the local suite
+
+Keep the two projects in sibling folders called `plenum` and `agora`. Use Node 24+ and pnpm 11.20.0. Run these commands in each folder.
+
+```sh
+pnpm install --frozen-lockfile
 pnpm run check
+pnpm build
 ```
 
-See [AGENTS.md](AGENTS.md) for the full command reference and conventions.
+Then run these in Plenum.
 
-## License
+```sh
+pnpm run smoke
+pnpm run suite
+```
 
-MIT. See [LICENSE](LICENSE).
+The launcher requests a hidden director key unless EVP_DIRECTOR_KEY is supplied. Choose a private random value of 16 to 200 characters and keep it for pending approvals. The launcher keeps the two apps and a separate meeting worker running until Ctrl+C. The worker schedule starts paused. For single-app development use `pnpm dev` in the appropriate folder.
+
+Open [Forum](http://127.0.0.1:4310/) and [Agora](http://127.0.0.1:4311/) on the same trusted machine. Use the exact loopback addresses. One operating system user controls this private workspace. Never publish these ports. Data defaults to `~/.openevp/studio/ledger.json`. Select another workspace with EVP_ORG before starting both applications.
+
+## Walk through a decision
+
+1. Convene Sales and Marketing in Forum. A simulation returns labeled examples, independent of your brief. For model-generated positions choose Independent or Adversarial with a configured local service. The latter inserts a challenge before synthesis. Check the minutes, then record the actual outcome when known.
+2. In Agora open an illustrator role. Set a 3000-cent ceiling and a quality floor of 80. Record completed, authorized auditions, including a generalist baseline. Enter every attempt in the billable quantity and all other costs once in overhead. Use one unit for a single subscription period. No payments or trial jobs are triggered.
+3. Score anonymized revisions. A 500-cent total for two accepted assets costs $2.50 each. A 300-cent total for one costs $3.00. Eligible offers are ordered by this measure, breaking ties on quality. The operator may choose a different offer or close without hiring.
+4. Request an appointment. In Forum inspect the worker version, artifact, price, expiry and digest. Approve once and activate locally or reject. Reload Agora to see the state. Record a separate holdout before closing. Suspension and termination apply only to the local record.
+5. Use Forum to propose a department assignment, approve its exact scope and activate it. With a configured model, activation runs one local drafting call for the listed department. A proposal labeled Local record only creates a ledger entry. Failed draft attempts consume the grant. Request a new approval to retry. No purchase, publication or third-party access is authorized.
+
+## Executive runtime
+
+Forum calls a local Ollama-compatible endpoint. Set EVP_MODEL to an installed model name before launch. Each selected role receives a new two-message context with its mandate, countermetric and the common brief. The chair sees all positions after the barrier. Shared weights may still produce correlated answers. Limit confidential inputs to material approved for every invited role.
+
+Enable daily or Monday checks in Forum only after configuring inference. The worker checks for changed work at or after 09:00 UTC. For per-seat overrides and recovery see the [runbook](docs/runbook.md).
+
+Run from Plenum with LiteMCP on PATH.
+
+```sh
+pnpm run evp roles
+pnpm run evp convene simulation "Evaluate a public benefit launch"
+pnpm run evp status
+pnpm run worker --once
+pnpm run bundle
+```
+
+The bundle script compiles the five read-only charters as skills and agent definitions under build/codex and build/claude-code. Point the desired harness at its bundle. Codex plugin packages expose the skills. To use the generated native agents review the TOML files and install them separately in the harness agents directory. A skill in a shared conversation is a simulation. Compilation leaves personal harness settings alone.
+
+## Boundaries and maintenance
+
+This pilot assumes a trusted user and local disk. It does not isolate untrusted tenants or execute third-party agents. The diagram, constraints and release gates are in [architecture](ARCHITECTURE.md), [delivery plan](TODO.md) and the [constitution](EVP-CONSTITUTION.md). Use the Tickit scaffold update workflow on a clean branch to refresh generated tooling. Distributed under [MIT](LICENSE).

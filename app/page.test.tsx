@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import Home from "./page";
 
-describe("Home", () => {
-  it("renders the greeting heading", () => {
-    render(<Home />);
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.textContent).toMatch(/^Hello, .+!$/);
-  });
+vi.mock("@/lib/ledger", () => ({
+  read: async () => ({ events: [], requests: [] }),
+  org: () => "test",
+}));
+vi.mock("./refresh", () => ({ default: () => null }));
+it("shows the workspace", async () => {
+  render(await Home({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Executive forum");
 });

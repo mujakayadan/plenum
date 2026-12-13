@@ -10,15 +10,20 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1 -p 4310",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1 -p 4310",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "biome ci . && pnpm run typecheck && pnpm run test"
+    "check": "biome ci . && pnpm run typecheck && pnpm run test",
+    "worker": "node lib/worker.ts",
+    "evp": "node lib/cli.ts",
+    "suite": "node lib/suite.ts",
+    "smoke": "node lib/smoke.ts",
+    "bundle": "litemcp compile plugins/plenum --to codex --out build/codex && litemcp compile plugins/plenum --to claude-code --out build/claude-code"
   },
   "dependencies": {
     "next": "16.4.6",
