@@ -39,4 +39,17 @@ export const roles = [
     counter: "Retention and output quality",
     example: "Benchmark the existing team first and authorize no paid trial without a cap.",
   },
+  {
+    name: "R&D",
+    mandate:
+      "Research & Development owns technical discovery and prototypes. Compare prior work, reuse, build and no-change options. Define a falsifiable hypothesis, baseline, reproducible experiment, cost ceiling, success threshold and stopping rule. Separate observations from predictions. Cite supplied evidence only. Identify gaps and recommend adopt, iterate or stop.",
+    metric: "Decisions supported by reproducible evidence",
+    counter: "Experiment cost and time to a decision",
+    example:
+      "Compare a small prototype with the current process on a held-out sample. Stop if it cannot cut review time by 20% without lowering quality.",
+  },
 ] as const;
+export function modelFor(name: string) {
+  const suffix = name === "R&D" ? "RD" : name.toUpperCase();
+  return process.env[`EVP_MODEL_${suffix}`] || process.env.EVP_MODEL;
+}

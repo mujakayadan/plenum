@@ -10,6 +10,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import { read } from "./ledger.ts";
 import { office } from "./meet.ts";
 
+import { roles } from "./roles.ts";
+
+const count = roles.length;
 const home = await mkdtemp(join(tmpdir(), "evp-check-"));
 const key = randomUUID();
 process.env.EVP_HOME = home;
@@ -25,11 +28,11 @@ const model = createServer(async (req, res) => {
   const asked = input.messages[1].content;
   const ok =
     input.messages.length === 2 &&
-    (calls <= 5
+    (calls <= count
       ? asked === "Pilot\nOrganization preferences: "
-      : calls === 8
-        ? asked === "Write a launch brief"
-        : asked.includes("opinion-5"));
+      : calls === count + 3
+        ? asked === "Plan a prototype"
+        : asked.includes(`opinion-${count}`));
   res.writeHead(ok ? 200 : 400, { "content-type": "application/json" });
   res.end(JSON.stringify({ message: { content: `opinion-${calls}` } }));
 });
@@ -83,19 +86,19 @@ try {
     assert.equal(r.headers.get("location"), origin + (failure ? "/?error=1" : "/"), op);
   }
   await post("meet", { brief: "Pilot", mode: "simulation" });
-  assert.equal(office(await read()).meetings[0]?.positions.length, 5);
+  assert.equal(office(await read()).meetings[0]?.positions.length, count);
   await post("meet", { brief: "Pilot", mode: "adversarial", key });
-  assert.equal(calls, 7);
-  assert.equal(office(await read()).meetings[0]?.review, "opinion-6");
-  await post("propose", { owner: "Sales", draft: "Write a launch brief" });
+  assert.equal(calls, count + 2);
+  assert.equal(office(await read()).meetings[0]?.review, `opinion-${count + 1}`);
+  await post("propose", { owner: "R&D", draft: "Plan a prototype" });
   const task = (await read()).requests[0];
   assert.ok(task);
   const launch = { id: task.id, digest: task.digest, key };
   await post("approve", launch);
   await post("execute", launch);
   await post("execute", launch, true);
-  assert.equal((await read()).requests[0]?.draft?.text, "opinion-8");
-  assert.equal(calls, 8);
+  assert.equal((await read()).requests[0]?.draft?.text, `opinion-${count + 3}`);
+  assert.equal(calls, count + 3);
   await post("open", { title: "Artist", brief: "Trial", cap: "500", minimum: "75" });
   async function jobState() {
     return ((await read()).market as Array<{ id: string; bids: { id: string }[] }>)[0];

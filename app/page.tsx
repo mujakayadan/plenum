@@ -28,8 +28,9 @@ function MapView({ meeting }: { meeting: Meeting | undefined }) {
               [114, 72],
               [315, 50],
               [516, 72],
-              [160, 263],
-              [470, 263],
+              [114, 258],
+              [315, 280],
+              [516, 258],
             ] as const
           )[i] ?? [0, 0];
           return (
@@ -196,6 +197,7 @@ export default async function Home({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  const { error } = await searchParams;
   const s = await read(),
     c = office(s),
     latest = c.meetings[0];
@@ -211,6 +213,9 @@ export default async function Home({
           <h1>Executive forum</h1>
         </div>
         <div className="actions">
+          <a className="button secondary" href="#research">
+            R&amp;D
+          </a>
           <a className="button secondary" href="#decisions">
             Decisions · {pending}
           </a>
@@ -219,9 +224,11 @@ export default async function Home({
           </a>
         </div>
       </div>
-      {(await searchParams).error && (
+      {error && (
         <p className="error" role="alert">
-          Request declined. Check the director key, current state and local model settings.
+          {error === "research"
+            ? "No R&D proposal created. Check the director key, public query, Tickit read hub and index availability. Try a broader query if no papers matched."
+            : "Request declined. Check the director key, current state and local model settings."}
         </p>
       )}
       <div className="grid">
@@ -235,7 +242,7 @@ export default async function Home({
             <div className="stats">
               <div>
                 <small>Departments</small>
-                <b>05</b>
+                <b>{String(roles.length).padStart(2, "0")}</b>
               </div>
               <div>
                 <small>Meetings</small>
@@ -324,6 +331,19 @@ export default async function Home({
               Simulations illustrate the process. Independent rounds use a local model and reveal
               positions together.
             </p>
+          </section>
+          <section id="research">
+            <h2>Research &amp; Development</h2>
+            <p className="muted">
+              Search OpenAlex, arXiv and Semantic Scholar through Tickit. Only the public query goes
+              to the indexes. Review the sources in Director decisions before activating a draft.
+            </p>
+            <form action={endpoint} method="post">
+              <Input label="Public literature query" name="query" limit={300} />
+              <Input label="Private experiment brief" name="draft" kind="area" limit={1800} />
+              <Key />
+              <Op name="research">Search &amp; propose R&amp;D assignment</Op>
+            </form>
           </section>
           <section id="decisions">
             <h2>Director decisions</h2>

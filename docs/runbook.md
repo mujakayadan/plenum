@@ -12,7 +12,7 @@ Stop with Ctrl+C. Copy the organization directory before changing versions. Rest
 
 EVP_HOME defaults to ~/.openevp and EVP_ORG defaults to studio. Set the same absolute home and organization in each process. Keep the directory private. Provide EVP_DIRECTOR_KEY through the hidden suite prompt or a protected process environment. Choose a random secret 16 to 200 characters long. Reuse it after restart to verify open approvals. Never put it in the repository. Rotating it invalidates existing signatures. Reject or revoke stale requests and submit fresh ones.
 
-EVP_MODEL selects an operator-installed local chat model. EVP_MODEL_SALES, EVP_MODEL_MARKETING, EVP_MODEL_SECURITY, EVP_MODEL_LEGAL, EVP_MODEL_HR, EVP_MODEL_CHAIR and EVP_MODEL_CHALLENGER override it. EVP_INFERENCE_PORT defaults to 11434. Use a trusted local endpoint with the Ollama /api/chat format. No model is bundled.
+EVP_MODEL selects an operator-installed local chat model. EVP_MODEL_SALES, EVP_MODEL_MARKETING, EVP_MODEL_SECURITY, EVP_MODEL_LEGAL, EVP_MODEL_HR, EVP_MODEL_RD, EVP_MODEL_CHAIR and EVP_MODEL_CHALLENGER override it. EVP_INFERENCE_PORT defaults to 11434. Use a trusted local endpoint with the Ollama /api/chat format. No model is bundled.
 
 ## Monitoring and alerts
 

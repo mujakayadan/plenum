@@ -35,6 +35,14 @@ Open [Forum](http://127.0.0.1:4310/) and [Agora](http://127.0.0.1:4311/) on the 
 4. Request an appointment. In Forum inspect the worker version, artifact, price, expiry and digest. Approve once and activate locally or reject. Reload Agora to see the state. Record a separate holdout before closing. Suspension and termination apply only to the local record.
 5. Use Forum to propose a department assignment, approve its exact scope and activate it. With a configured model, activation runs one local drafting call for the listed department. A proposal labeled Local record only creates a ledger entry. Failed draft attempts consume the grant. Request a new approval to retry. No purchase, publication or third-party access is authorized.
 
+## Research & Development
+
+Select R&D in the cabinet for an independent assessment or assign it a prototype brief in Director decisions. The department compares prior work and build versus reuse options, identifies a baseline and defines a reproducible experiment with a stop rule. Set EVP_MODEL_RD to override the local model.
+
+Use the R&D panel to search literature with the director key. The Plenum process needs OPS_MCP_TOKEN and Tickit's local read hub on port 47821. Only the public search query goes to the research indexes. Keep private context in the experiment brief. Up to five bibliographic leads become part of the frozen proposal. Review them before approval. The local model does not retrieve full texts or execute experiments.
+
+The evp-rd skill and agent also describe citation lookup, OSS evaluation and publication handoffs for harnesses with the corresponding Tickit tools. Publication requires separate approval.
+
 ## Executive runtime
 
 Forum calls a local Ollama-compatible endpoint. Set EVP_MODEL to an installed model name before launch. Each selected role receives a new two-message context with its mandate, countermetric and the common brief. The chair sees all positions after the barrier. Shared weights may still produce correlated answers. Limit confidential inputs to material approved for every invited role.
@@ -51,7 +59,7 @@ pnpm run worker --once
 pnpm run bundle
 ```
 
-The bundle script compiles the five read-only charters as skills and agent definitions under build/codex and build/claude-code. Point the desired harness at its bundle. Codex plugin packages expose the skills. To use the generated native agents review the TOML files and install them separately in the harness agents directory. A skill in a shared conversation is a simulation. Compilation leaves personal harness settings alone.
+The bundle script compiles the six read-only charters as skills and agent definitions under build/codex and build/claude-code. Point the desired harness at its bundle. Codex plugin packages expose the skills. To use the generated native agents review the TOML files and install them separately in the harness agents directory. A skill in a shared conversation is a simulation. Compilation leaves personal harness settings alone.
 
 ## Boundaries and maintenance
 

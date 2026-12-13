@@ -1,10 +1,10 @@
 import { authorize, execute } from "./gate.ts";
 import { edit, log } from "./ledger.ts";
 import { infer, office } from "./meet.ts";
-import { roles } from "./roles.ts";
+import { modelFor, roles } from "./roles.ts";
 export function providerFor(name: string) {
   if (!roles.some((role) => role.name === name)) throw Error("Unknown department");
-  const model = process.env[`EVP_MODEL_${name.toUpperCase()}`] || process.env.EVP_MODEL;
+  const model = modelFor(name);
   return model
     ? `Local draft · ${model} · port ${process.env.EVP_INFERENCE_PORT ?? 11434}`
     : "Local record only";

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { edit, type Ledger, log, read } from "./ledger.ts";
-import { roles } from "./roles.ts";
+import { modelFor, roles } from "./roles.ts";
 
 export type Position = { name: string; model: string; text: string };
 export type Meeting = {
@@ -41,7 +41,7 @@ export type Ask = (
   brief: string,
 ) => Promise<{ model: string; text: string }>;
 export const infer: Ask = async (name, mandate, brief) => {
-  const model = process.env[`EVP_MODEL_${name.toUpperCase()}`] || process.env.EVP_MODEL;
+  const model = modelFor(name);
   if (!model) throw Error("Configure a local model");
   const port = Number(process.env.EVP_INFERENCE_PORT ?? 11434);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid inference port");

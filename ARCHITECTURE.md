@@ -8,7 +8,7 @@ One director runs two sibling applications on a trusted workstation. Plenum conv
 
 | ID | Contract | Check |
 | --- | --- | --- |
-| FR-01 | Collect two to five independent opinions before synthesis and preserve objections | A missing opinion produces no synthesis |
+| FR-01 | Collect two to six independent opinions before synthesis and preserve objections | A missing opinion produces no synthesis |
 | FR-02 | Compare eligible trials by cost per accepted output | A trial with zero accepted outputs cannot win |
 | FR-03 | Bind a local appointment to human approval | Changing the terms requires another approval |
 | NFR-01 | Permit at most one activation per request | A repeat POST fails in the two-server smoke test |
@@ -84,7 +84,7 @@ sequenceDiagram
 sequenceDiagram
  participant P as Plenum
  participant M as Local model
- P->>M: Five separate contexts with common evidence
+ P->>M: Up to six separate contexts with common evidence
  alt Every opinion present
  M-->>P: Initial positions
  P->>M: Optional challenge then synthesis
@@ -122,7 +122,7 @@ Expiry is checked at use. Monetary inputs are integer US cents. The ledger store
 
 ## 9. Interfaces
 
-GET / presents server-rendered views. GET /api/health returns process readiness. POST /api/office on Forum and /api/market on Agora accept same-origin form data under 32,000 bytes. A redirect with error=1 means failure. The CLI and scheduler use the same meeting code. There is no public API.
+GET / presents server-rendered views. GET /api/health returns process readiness. POST /api/office on Forum and /api/market on Agora accept same-origin form data under 32,000 bytes. A redirect with error=1 means failure. The CLI and scheduler use the same meeting code. There is no public API. The director can explicitly submit a public R&D query to Tickit on loopback port 47821. The research read tool queries external indexes. Private briefs stay in the local workspace. A search produces a pending assignment only when it returns usable records.
 
 ## 10. Security
 
@@ -134,7 +134,7 @@ Use the event timeline, receipt identifiers, process stderr and health endpoints
 
 ## 12. Scalability and performance
 
-One active round per organization. Five bounded role calls, an optional challenger and a chair each allow 600 output tokens and 120 seconds per call. JSON rewrites scale linearly with ledger size. Keep this pilot small. Move to transactional storage before multi-host use.
+One active round per organization. Six bounded role calls, an optional challenger and a chair each allow 600 output tokens and 120 seconds per call. JSON rewrites scale linearly with ledger size. Keep this pilot small. Move to transactional storage before multi-host use.
 
 ## 13. Resilience and disaster recovery
 
@@ -146,7 +146,7 @@ Tickit Copier v2.15.0 generates project tooling. Use pnpm 11.20.0, feature branc
 
 ## 15. Cost
 
-No payment integration. Simulation uses zero model calls. Full independent rounds use six local calls. Full challenge rounds use seven. Trial expense is a manually entered estimate. Rates include all billable attempts, with review and overhead added once.
+No payment integration. Simulation uses zero model calls. Full independent rounds use seven local calls. Full challenge rounds use eight. Trial expense is a manually entered estimate. Rates include all billable attempts, with review and overhead added once.
 
 ## 16. Open source and dependencies
 

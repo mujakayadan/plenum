@@ -2,12 +2,21 @@ import { dispatch, providerFor } from "@/lib/dispatch";
 import { authorize, decide } from "@/lib/gate";
 import { edit, field, local, log, propose } from "@/lib/ledger";
 import { convene, office } from "@/lib/meet";
+import { proposeResearch } from "@/lib/research";
 export async function POST(request: Request) {
   if (!local(request, 4310)) return new Response(null, { status: 403 });
   try {
     const f = await request.formData(),
       op = field(f, "op");
-    if (op === "execute") await dispatch(field(f, "id"), field(f, "digest"), field(f, "key"));
+    if (op === "research") {
+      try {
+        await proposeResearch(f);
+        return Response.redirect("http://127.0.0.1:4310/#decisions", 303);
+      } catch {
+        return Response.redirect("http://127.0.0.1:4310/?error=research", 303);
+      }
+    } else if (op === "execute")
+      await dispatch(field(f, "id"), field(f, "digest"), field(f, "key"));
     else if (op === "meet") {
       const mode = field(f, "mode");
       if (mode !== "simulation") authorize(field(f, "key"));
