@@ -13,6 +13,7 @@ export function Frame({ org, children }: { org: string; children: ReactNode }) {
           <Link href="/">Observatory</Link>
           <Link href="/operations">Workforce</Link>
           <Link href="/finance">Finance</Link>
+          <Link href="/runtime">Runtime</Link>
           <span className="org">{org} · Read only</span>
         </nav>
       </header>

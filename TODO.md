@@ -59,3 +59,10 @@ The harness requests independent opinions and preserves dissent. The director re
 
 - [ ] Review isolation and recovery before admitting untrusted users.
 - [ ] Verify commercial terms before enabling paid external execution.
+
+
+- [x] Verify SQLite and PostgreSQL transaction recovery, concurrency and exclusive job claims.
+- [x] Verify reviewer endorsements, emergency controls, local debate, objectives and live observation.
+- [ ] Exercise the CI matrix and restore procedures on deployment hosts.
+- [ ] Integrate an organization identity provider and managed service identities before remote team access.
+- [ ] Prove retention limits, capacity, failover, monitoring and recovery targets on production infrastructure.

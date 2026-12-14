@@ -1,8 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { actor, snapshot, update } from "./store.ts";
 
 export function org() {
   return checked(process.env.EVP_ORG ?? "studio");
@@ -44,16 +43,40 @@ export type RequestRecord = {
 };
 export type Entry = { at: string; summary: string };
 export type Ledger = {
+  runtime?: import("./runtime.ts").Runtime;
+  governance?: import("./policy.ts").Governance;
   requests: RequestRecord[];
   events: Entry[];
   cabinet?: unknown;
-  conversation?: { id: string; at: string; from: string; to: string; text: string }[];
+  objectives?: {
+    id: string;
+    label: string;
+    owner: string;
+    due: string;
+    unit: string;
+    target: number;
+    baseline: number;
+    updates: { at: string; value: number; evidence: string }[];
+  }[];
+  conversation?: {
+    parent?: string;
+    due?: string;
+    ack?: string;
+    id: string;
+    at: string;
+    from: string;
+    to: string;
+    text: string;
+  }[];
   capabilities?: Record<string, string[]>;
   approvals?: {
     id: string;
     fields: Record<string, string>;
     expires: number;
-    status: "pending" | "running" | "done" | "failed" | "declined";
+    started?: number;
+    resolution?: string;
+    endorsements?: { identity: string; signature: string; hash: string }[];
+    status: "pending" | "running" | "done" | "failed" | "declined" | "uncertain";
   }[];
   finance?: unknown;
   departments?: string[];
@@ -79,37 +102,21 @@ export function propose(s: Ledger, data: Omit<Terms, "organization" | "expires" 
   return item.id;
 }
 export async function read(name = org()): Promise<Ledger> {
-  try {
-    return JSON.parse(await readFile(join(root(name), "ledger.json"), "utf8"));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { events: [], requests: [] };
-    throw error;
-  }
+  return (await snapshot(root(name), name)).state;
 }
-// Never hold the write lock over a model call.
 export async function edit<T>(fn: (s: Ledger) => T): Promise<T> {
-  const base = root(),
-    lock = join(base, "writing");
-  await mkdir(base, { recursive: true, mode: 0o700 });
-  for (let i = 0; ; i++) {
-    try {
-      await mkdir(lock);
-      break;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST" || i >= 80) throw error;
-      await delay(25);
-    }
-  }
-  try {
-    const s = await read(),
-      result = fn(s);
-    const temp = join(base, `${randomUUID()}.tmp`);
-    await writeFile(temp, JSON.stringify(s), { mode: 0o600, flush: true });
-    await rename(temp, join(base, "ledger.json"));
-    return result;
-  } finally {
-    await rmdir(lock);
-  }
+  return update(root(), org(), (s) => {
+    const label = actor.getStore();
+    if (
+      label?.startsWith("operator:") &&
+      !s.governance?.principals.some(
+        (p) =>
+          p.id === label.slice(9) && p.role === "operator" && !p.revoked && p.expires > Date.now(),
+      )
+    )
+      throw Error("Operator unavailable");
+    return fn(s);
+  });
 }
 export function field(f: FormData, key: string, max = 200) {
   const val = f.get(key);

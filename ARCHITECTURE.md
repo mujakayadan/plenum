@@ -47,7 +47,7 @@ flowchart LR
 
 ![Local architecture](docs/architecture/local.png)
 
-Node 24+ and Next.js 16.4.6 on loopback port 4310. Run pnpm run observe from the checkout.
+Node 24+ and Next.js 16.4.6 on loopback port 4310. Run `pnpm run observe` and `pnpm run worker` independently from the checkout.
 
 ## 7. Runtime flows
 
@@ -70,7 +70,7 @@ The harness requests independent opinions and preserves dissent. The director re
 
 ## 8. Data
 
-One organization per ~/.openevp/<organization>/ledger.json. Atomic replacement after short locked writes. Monetary values use integer US cents.
+SQLite keeps a database per organization at `~/.openevp/<organization>/plenum.sqlite`. PostgreSQL uses an organization key in each table. The workspace stores one JSON document per ledger section, a revision head and a hash-linked commit history. Heartbeats occupy a separate row. Monetary values use integer US cents.
 
 ```mermaid
 erDiagram
@@ -92,11 +92,11 @@ stateDiagram-v2
 
 ## 9. Interfaces
 
-GET /, /finance and /operations display state. MCP stdio and the CLI handle requests. A separate terminal accepts privileged decisions. GET /api/health reports readiness.
+GET /, /finance, /runtime and /operations display state. MCP stdio and the CLI handle requests. A separate terminal accepts privileged decisions. GET /api/health reports web liveness. GET /api/ready checks storage, stop state and worker heartbeat. GET /api/events streams revision and worker availability only.
 
 ## 10. Security
 
-A director enters the key into an interactive terminal after inspecting the requested operation. A salted verifier is stored per organization. Review IDs expire after 24 hours and can only be consumed once. Assignment grants bind the digest and require a separate activation. No MCP tool accepts the key or executes a director request. The host filesystem is trusted. Restrict access to loopback and the operator account.
+A director enters the key into an interactive terminal after inspecting the requested operation. A salted verifier is stored per organization. Review IDs expire after 24 hours and can only be consumed once. Assignment grants bind the digest and require a separate activation. No MCP tool accepts the key or executes a director request. Optional reviewer endorsement signs the organization, policy version and review contents. Operator identities, database credentials, local processes and the host filesystem remain within a trusted administrative boundary. Restrict access to loopback and the operator account.
 
 ## 11. Observability
 
@@ -104,7 +104,7 @@ Inspect local events and receipts. Never include secrets in prompts or logs.
 
 ## 12. Scalability and performance
 
-Writes serialize per organization and rewrite the file. Use a transactional service before multi-host operation.
+SQLite uses WAL and immediate transactions. PostgreSQL serializes writers on an organization row. Mutations compare sections and store changed documents. Reads still decode the whole workspace. Up to four seat calls run at once. One meeting and up to two total jobs can hold leases per organization.
 
 ## 13. Resilience and disaster recovery
 
@@ -116,11 +116,11 @@ Use disposable data for tests. Run pnpm run check, pnpm build and pnpm run smoke
 
 ## 15. Cost
 
-Each live round uses one call per seat plus a chair and optional challenger. Hosted rounds may consume plan usage.
+Each live round uses one call per seat plus a chair and optional challenger. Debate adds one reply per seat after a challenge. Hosted rounds may consume plan usage. Unknown token counts stay unmeasured.
 
 ## 16. Open source and dependencies
 
-MIT. Node built-ins implement stdio tools. LiteMCP compiles the plugin packages.
+MIT. Node built-ins implement stdio and SQLite. The postgres package provides optional PostgreSQL access. LiteMCP compiles the plugin packages.
 
 ## 17. Decisions
 

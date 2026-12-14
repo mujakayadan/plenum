@@ -1,12 +1,14 @@
-import { randomUUID } from "node:crypto";
+import { escalations, message, scorecard } from "./board.ts";
 import { assignment, request } from "./control.ts";
 import { discover } from "./discover.ts";
 import { report } from "./finance.ts";
-import { edit, log, org, read } from "./ledger.ts";
+import { edit, org, read } from "./ledger.ts";
 import { convene, office } from "./meet.ts";
 import { chairFor, operations, performance } from "./operations.ts";
+import { guard, policy } from "./policy.ts";
 import { available, roster } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
+import { enqueue } from "./runtime.ts";
 
 const defaults: Record<string, string[]> = {
   Engineering: ["ops-architecture", "ops-standards", "ops-performance"],
@@ -61,6 +63,11 @@ export const tools: Record<string, Tool> = {
         );
       return {
         organization: org(),
+        governance: policy(s),
+        halted: s.runtime?.halted ?? false,
+        jobs: s.runtime?.jobs.slice(-20).reverse(),
+        objectives: scorecard(s).slice(0, 30),
+        overdue: escalations(s),
         chair: chairFor(s),
         schedule: c.schedule,
         conversation: s.conversation?.slice(0, 20),
@@ -99,7 +106,12 @@ export const tools: Record<string, Tool> = {
             ? matches
             : active.filter((r) => ["Product", "Operations"].includes(r.name)),
         policies: operations(s)
-          .notes.filter((n) => n.scope === "Organization" && n.kind === "policy")
+          .notes.filter(
+            (n) =>
+              n.scope === "Organization" &&
+              n.kind === "policy" &&
+              (!n.expires || n.expires >= new Date().toISOString().slice(0, 10)),
+          )
           .slice(0, 1),
       };
     },
@@ -108,22 +120,49 @@ export const tools: Record<string, Tool> = {
     description:
       "Record an authorized harness contribution in the Observatory. Reports are attributed by the harness, unverified and separate from sealed meeting positions. Never include secrets or private reasoning.",
     fields: {
+      parent: "Reply to a report ID",
+      due: "Reply due YYYY-MM-DD",
       from: "Active seat",
       to: "Active seat or Board",
       text: "Shareable finding or question",
     },
     required: ["from", "to", "text"],
-    async run({ from, to, text }) {
+    async run({ from, to, text, parent, due }) {
       if (!from || !to || !text?.trim() || text.length > 2000) throw Error("Invalid report");
       return edit((s) => {
-        if (!available(s, from) || (to !== "Board" && !available(s, to)))
-          throw Error("Unknown seat");
-        const item = { id: randomUUID(), at: new Date().toISOString(), from, to, text };
-        s.conversation ??= [];
-        s.conversation.unshift(item);
-        log(s, `Harness report · ${from} → ${to}`);
+        const result = message(s, from, to, text, parent, due);
         office(s).revision++;
-        return { id: item.id };
+        return result;
+      });
+    },
+  },
+  plenum_queue: {
+    description: "Schedule one bounded local meeting within 24 hours. Reuse key for idempotency.",
+    fields: {
+      key: "Unique client key",
+      brief: "Decision question",
+      mode: "simulation, independent, debate or adversarial",
+      seats: "Comma-separated seats",
+      priority: "0–9",
+      maxAttempts: "1–3",
+      runAt: "ISO date and time",
+    },
+    required: ["key", "brief", "mode"],
+    async run(f) {
+      return edit((s) => {
+        guard(s, "queue");
+        const seats = f.seats?.split(",").map((n) => n.trim()) ?? roster(s).map((r) => r.name);
+        if (!f.key || seats.length > policy(s).seats) throw Error("Check seats and key");
+        return enqueue(s, {
+          key: `local:${f.key}`,
+          topic: f.brief ?? "",
+          mode: f.mode ?? "",
+          seats,
+          kind: "meeting",
+          priority: Number(f.priority ?? 5),
+          maxAttempts: Number(f.maxAttempts ?? 1),
+          ...(f.runAt ? { runAt: Date.parse(f.runAt) } : {}),
+        });
       });
     },
   },
@@ -132,7 +171,7 @@ export const tools: Record<string, Tool> = {
       "Convene separate local model calls with sealed opinions, or explicit scripted simulation. Hosted meetings require director review.",
     fields: {
       brief: "Decision to assess",
-      mode: "independent, adversarial or simulation",
+      mode: "independent, adversarial, debate or simulation",
       seats: "Comma-separated exact active names (two or more)",
     },
     required: ["brief", "mode"],
@@ -168,10 +207,29 @@ export const tools: Record<string, Tool> = {
     description:
       "Queue a director action. Never ask for a key in chat. Director must inspect and confirm in a local terminal. Use separate approve and execute reviews.",
     fields: {
-      op: "manage, finance, settings, research, hosted, pause, outcome, approve, execute, reject, revoke, suspend or terminate",
+      label: "Objective label",
+      unit: "Measurement unit",
+      baseline: "Starting metric",
+      target: "Goal metric",
+      value: "Measured metric",
+      evidence: "Measurement source",
+      due: "Target YYYY-MM-DD",
+      source: "Memory source",
+      expires: "Memory expiration YYYY-MM-DD",
+      publicKey: "Ed25519 SPKI base64url",
+      name: "Principal label",
+      identity: "Principal ID",
+      days: "Enrollment days",
+      dual: "on or off",
+      shadow: "on or off",
+      hosted: "on or off",
+      externalResearch: "on or off",
+      cap: "Maximum assignment cents",
+      op: "reconcile, policy, halt, resume, cancel, objective, manage, finance, settings, research, hosted, pause, outcome, approve, execute, reject, revoke, suspend or terminate",
       id: "Meeting or request ID",
       digest: "Exact assignment digest",
-      action: "department, chair, capabilities, note or review",
+      action:
+        "create, update, transfer, enroll, revoke, limits, department, chair, capabilities, note or review",
       role: "Department",
       tools: "Comma-separated advisory plugin names for capabilities. Use none for an empty list.",
       state: "appoint, suspend or dismiss",
@@ -193,7 +251,7 @@ export const tools: Record<string, Tool> = {
       query: "Public literature query",
       draft: "Private research brief",
       brief: "Hosted meeting brief",
-      seats: "Comma-separated hosted seats",
+      seats: "Seat limit or comma-separated hosted seats",
       mode: "independent or adversarial",
     },
     required: ["op"],

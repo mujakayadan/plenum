@@ -12,10 +12,12 @@ import { digest, read } from "./ledger.ts";
 import { convene, office } from "./meet.ts";
 import { defaultSeats } from "./roles.ts";
 
+delete process.env.PLENUM_DATABASE_URL;
 const home = await mkdtemp(join(tmpdir(), "workspace-check-"));
 const key = randomUUID();
 process.env.EVP_ORG = "evaluation";
 
+process.env.EVP_ADAPTER = "ollama";
 const count = defaultSeats.length,
   port = 4310;
 process.env.EVP_DIRECTOR_KEY = key;
@@ -71,6 +73,14 @@ try {
   assert.equal((await fetch(url)).status, 200);
 
   assert.equal((await fetch(`${url}/api/office`, { method: "POST" })).status, 404);
+  assert.equal((await fetch(`${url}/api/ready`)).status, 503);
+  const { heartbeat } = await import("./runtime.ts");
+  await heartbeat();
+  assert.equal((await fetch(`${url}/api/ready`)).status, 200);
+  const stream = await fetch(`${url}/api/events`);
+  const reader = stream.body?.getReader();
+  assert.match(new TextDecoder().decode((await reader?.read())?.value), /data: \[\d+,true\]/);
+  await reader?.cancel();
   await convene("Pilot", "adversarial");
   assert.equal(office(await read()).meetings[0]?.review, `opinion-${count + 1}`);
   const id = await assignment({ owner: "R&D", amount: "0", draft: "Plan a prototype" });
@@ -83,7 +93,7 @@ try {
     await assert.rejects(confirm(ticket.id, check, key));
   }
   assert.equal((await read()).requests[0]?.draft?.state, "ready");
-  for (const path of ["/", "/finance", "/operations"]) {
+  for (const path of ["/", "/finance", "/operations", "/runtime"]) {
     const res = await fetch(url + path);
     assert.equal(res.status, 200);
     const html = await res.text();

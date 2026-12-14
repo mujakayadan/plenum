@@ -3,6 +3,7 @@ import { checkBudget } from "./finance.ts";
 import { digest, type Ledger, log, org } from "./ledger.ts";
 import { office } from "./meet.ts";
 import { enforce } from "./operations.ts";
+import { guard } from "./policy.ts";
 
 export function authorize(secret: string) {
   const expected = process.env.EVP_DIRECTOR_KEY;
@@ -28,6 +29,7 @@ export function decide(s: Ledger, id: string, expected: string, op: string, secr
   else if (op === "terminate" && (q.status === "executed" || q.status === "suspended"))
     q.status = "terminated";
   else if (op === "approve" && q.status === "pending" && q.terms.expires > Date.now()) {
+    guard(s, "approve", q.terms.cents);
     enforce(s, q);
     checkBudget(s, q, Date.now());
     q.signature = sign(id, expected);
@@ -53,6 +55,7 @@ export function execute(s: Ledger, id: string, expected: string, now = Date.now(
     q.terms.cents < 0
   )
     throw Error("No valid grant");
+  guard(s, "execute", q.terms.cents);
   enforce(s, q);
   checkBudget(s, q, now);
   q.status = "executed";

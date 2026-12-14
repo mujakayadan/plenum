@@ -24,10 +24,11 @@
     "smoke": "node lib/smoke.ts",
     "bundle": "node lib/bundle.ts",
     "mcp": "node lib/mcp.ts",
-    "observe": "node lib/observe.ts"
+    "observe": "next start -H 127.0.0.1 -p 4310"
   },
   "dependencies": {
     "next": "16.4.6",
+    "postgres": "4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

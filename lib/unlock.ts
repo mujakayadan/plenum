@@ -1,7 +1,7 @@
 import { emitKeypressEvents } from "node:readline";
-export async function promptKey() {
+export async function promptKey(label = "Director key") {
   if (!process.stdin.isTTY) throw Error("Use an interactive terminal");
-  process.stdout.write("Director key (at least 16 characters, hidden, reuse on restart): ");
+  process.stdout.write(`${label} (at least 16 characters, hidden): `);
   emitKeypressEvents(process.stdin);
   process.stdin.setRawMode(true);
   return new Promise<string>((done) => {

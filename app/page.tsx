@@ -31,13 +31,13 @@ export default async function Home() {
             </div>
             <MapView meeting={latest} roles={roles} chair={chair} />
             <p className="muted">
-              Updates every five seconds. First opinions stay sealed while the round is collecting.
+              Live updates. First opinions stay sealed while the round is collecting.
             </p>
           </section>
           <section>
             <h2>Meetings</h2>
             {!latest && <p>Convene the cabinet in your harness.</p>}
-            {c.meetings.map((m) => (
+            {c.meetings.slice(0, 40).map((m) => (
               <article key={m.id}>
                 <div className="row">
                   <strong>
@@ -60,6 +60,12 @@ export default async function Home() {
                       </details>
                     ))}
                     {m.review && <p>Challenge · {m.review}</p>}
+                    {m.replies?.map((r) => (
+                      <details key={r.name}>
+                        <summary>{r.name} · reply</summary>
+                        <p>{r.text}</p>
+                      </details>
+                    ))}
                     <p>{m.summary}</p>
                     {m.outcome && <p>Outcome · {m.outcome}</p>}
                   </>
@@ -79,6 +85,11 @@ export default async function Home() {
                 </small>
                 <p>{m.text}</p>
                 <time>{m.at}</time>
+                <p>
+                  {m.parent && `Reply to ${m.parent}`}
+                  {m.ack ? " · Acknowledged" : m.due ? ` · Due ${m.due}` : ""}
+                </p>
+                <code>{m.id}</code>
               </article>
             ))}
             {operations(s)

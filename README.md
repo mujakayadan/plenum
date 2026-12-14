@@ -12,8 +12,11 @@ pnpm run check
 pnpm build
 pnpm run smoke
 pnpm run evp init
+pnpm run evp migrate
 pnpm run observe
 ```
+
+Run `pnpm run worker` in a second terminal for queued and scheduled meetings. The worker can run while the viewer is closed. Use `pnpm run evp migrate` once per empty destination. SQLite is the default. PostgreSQL, role enrollment, approval policies and restore drills are covered in the [runbook](docs/runbook.md).
 
 The MCP server runs independently of the dashboard. Register node with the absolute path to lib/mcp.ts in any stdio host. For Codex use `codex mcp add plenum -- node /absolute/path/to/plenum/lib/mcp.ts`. Start a fresh session. With LiteMCP on PATH run `pnpm run bundle` for Codex and Claude Code bundles. Choose one registration method per host. Codex native agent TOMLs are in build/codex/.codex/agents. Install the desired files into the host agents directory. Review existing names first.
 
@@ -24,18 +27,20 @@ The MCP server runs independently of the dashboard. Register node with the absol
 | plenum_cabinet | Route a brief to active charters and suggested Tickit read tools |
 | plenum_status | Inspect meeting, performance, review and assignment records |
 | plenum_report | Attribute an authorized contribution to a seat in the Observatory |
+| plenum_queue | Submit an idempotent local meeting with a priority, start time and retry limit |
 | plenum_meet | Run isolated local opinions or an explicit scripted simulation |
 | plenum_assign | Propose internal work with criteria, deadline, dependency and USD estimate |
 | plenum_review | Queue a human decision without sending a key through MCP |
 | plenum_hr | Search the optional Agora catalog for explicitly listed profiles and roles |
 
-Try “Use Plenum to identify who should assess a launch, then explain the competing metrics.” A shared conversation is a simulation. A harness report is attributed by the caller. It cannot substitute for a sealed opinion or approval. The local inference adapter uses EVP_MODEL and an Ollama-compatible endpoint. The chair synthesizes after every seat responds. Adversarial mode adds a challenger.
+Try “Use Plenum to identify who should assess a launch, then explain the competing metrics.” A shared conversation is a simulation. A harness report is attributed by the caller. It cannot substitute for a sealed opinion or approval. Set EVP_MODEL and choose EVP_ADAPTER=ollama or EVP_ADAPTER=openai for a compatible loopback server. The chair synthesizes after every seat responds. Adversarial mode adds a challenger. Local debate mode gives each seat an isolated reply before synthesis.
 
 The CLI exposes the same tools without the plenum_ prefix. Run from this checkout.
 
 ```sh
 pnpm run evp cabinet "brief=Recruit a designer"
 pnpm run evp meet mode=simulation seats=Product,Engineering "brief=Evaluate the pilot"
+pnpm run evp queue key=pilot mode=simulation seats=Product,Finance "brief=Compare pilot costs"
 pnpm run evp assign owner=Product amount=0 "draft=Define adoption criteria"
 pnpm run evp status
 pnpm run evp review op=approve id=ASSIGNMENT_ID digest=DIGEST
@@ -46,6 +51,6 @@ Review the exact fields in your own terminal before entering the hidden director
 
 ## Observe
 
-The [Observatory](http://127.0.0.1:4310/), [Workforce](http://127.0.0.1:4310/operations) and [Finance](http://127.0.0.1:4310/finance) refresh every five seconds. Views are read-only. The scenario calculator is transient. No host transcript or private reasoning is collected. Reports must be submitted explicitly.
+The [Observatory](http://127.0.0.1:4310/), [Workforce](http://127.0.0.1:4310/operations), [Finance](http://127.0.0.1:4310/finance) and [Runtime](http://127.0.0.1:4310/runtime) refresh on revision and worker availability events. Views are read-only. The scenario calculator is transient. No host transcript or private reasoning is collected. Reports must be submitted explicitly.
 
 [Architecture](ARCHITECTURE.md) · [Plan](TODO.md) · [Constitution](EVP-CONSTITUTION.md) · [MIT](LICENSE)

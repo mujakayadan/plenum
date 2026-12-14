@@ -1,4 +1,5 @@
 import { createInterface } from "node:readline";
+import { permit } from "./policy.ts";
 
 type Fields = Record<string, string>;
 export type Tool = {
@@ -63,7 +64,7 @@ export function serve(name: string, tools: Record<string, Tool>) {
       )
         return send({ error: { code: -32602, message: "Invalid tool or fields" } });
       try {
-        const value = await tool.run(input);
+        const value = await permit(!!tool.readOnly, () => tool.run(input));
         send({
           result: { content: [{ type: "text", text: JSON.stringify(value ?? { ok: true }) }] },
         });
@@ -75,7 +76,10 @@ export function serve(name: string, tools: Record<string, Tool>) {
               {
                 type: "text",
                 text:
-                  err instanceof Error && !("code" in err) && err.message
+                  err instanceof Error &&
+                  !(err instanceof SyntaxError) &&
+                  !("code" in err) &&
+                  err.message
                     ? err.message
                     : "Operation unavailable. Check configuration and current state.",
               },

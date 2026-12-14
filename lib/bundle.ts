@@ -5,6 +5,11 @@ import { join } from "node:path";
 
 const folder = await mkdtemp(join(tmpdir(), "plenum-bundle-"));
 const runtime = [
+  "board",
+  "runtime",
+  "policy",
+  "store",
+  "database",
   "mcp",
   "rpc",
   "tools",
@@ -43,6 +48,10 @@ try {
         stdio: "inherit",
       });
     await cp(join(folder, "lib"), join(out, "lib"), { recursive: true });
+    await cp("node_modules/postgres", join(out, "node_modules", "postgres"), {
+      recursive: true,
+      dereference: true,
+    });
   }
 } finally {
   await rm(folder, { recursive: true, force: true });

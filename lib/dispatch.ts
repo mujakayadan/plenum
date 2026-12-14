@@ -1,12 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { authorize, execute } from "./gate.ts";
+import type { Ledger } from "./ledger.ts";
 import { edit, log } from "./ledger.ts";
 import { infer, office } from "./meet.ts";
+import { enforce } from "./operations.ts";
+import { guard } from "./policy.ts";
 import { modelFor, roles } from "./roles.ts";
+import { enqueue, type Job, runNext } from "./runtime.ts";
 export function providerFor(name: string) {
   if (!roles.some((role) => role.name === name)) throw Error("Unknown department");
   const model = modelFor(name);
   return model
-    ? `Local draft · ${model} · port ${process.env.EVP_INFERENCE_PORT ?? 11434}`
+    ? `Local draft · ${process.env.EVP_ADAPTER ?? "ollama"} · ${model} · port ${process.env.EVP_INFERENCE_PORT ?? 11434}`
     : "Local record only";
 }
 export async function dispatch(id: string, hash: string, key: string) {
@@ -20,19 +25,43 @@ export async function dispatch(id: string, hash: string, key: string) {
     if (!role || providerFor(role.name) !== q.terms.provider) throw Error("Provider changed");
     if (q.terms.provider === "Local record only") return;
     q.draft = { state: "running", text: "" };
-    return {
-      role,
-      brief: [
-        q.terms.artifact,
-        q.terms.criteria && `Acceptance: ${q.terms.criteria}`,
-        q.terms.deadline && `Due: ${q.terms.deadline}`,
-      ]
-        .filter(Boolean)
-        .join("\n"),
+
+    return enqueue(s, {
+      kind: "draft",
+      key: `receipt:${receipt}`,
       receipt,
-    };
+      topic: "Approved draft",
+      seats: [role.name],
+      mode: "independent",
+      expires: q.terms.expires,
+    }).id;
   });
-  if (!assignment) return;
+  if (assignment) await runNext(randomUUID(), assignment);
+}
+export function prepare(s: Ledger, job: Job) {
+  const receipt = job.receipt;
+  const q = s.requests.find(
+    (r) =>
+      receipt && r.receipt === receipt && r.status === "executed" && r.draft?.state === "running",
+  );
+  const role = roles.find((r) => r.name === q?.terms.recipient);
+  if (!q || !role || providerFor(role.name) !== q.terms.provider || q.terms.expires <= Date.now())
+    throw Error("Draft no longer authorized");
+  guard(s, "execute", q.terms.cents);
+  enforce(s, q);
+  return {
+    role,
+    brief: [
+      q.terms.artifact,
+      q.terms.criteria && `Acceptance: ${q.terms.criteria}`,
+      q.terms.deadline && `Due: ${q.terms.deadline}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    receipt,
+  };
+}
+export async function complete(assignment: ReturnType<typeof prepare>) {
   const { role, brief, receipt } = assignment;
   let text = "";
   try {
@@ -46,12 +75,22 @@ export async function dispatch(id: string, hash: string, key: string) {
   } catch {
     text = "";
   }
-  await edit((s) => {
-    const q = s.requests.find((r) => r.id === id && r.receipt === receipt);
-    if (q?.draft?.state !== "running") return;
-    if (q.status !== "executed") q.draft = { state: "discarded", text: "" };
+  const ready = await edit((s) => {
+    const q = s.requests.find((r) => r.receipt === receipt);
+    if (q?.draft?.state !== "running") throw Error("Draft cancelled");
+    guard(s, "execute", q.terms.cents);
+    if (
+      q.status !== "executed" ||
+      s.runtime?.halted ||
+      !s.runtime?.jobs.some(
+        (j) => j.receipt === receipt && j.state === "running" && (j.lease ?? 0) > Date.now(),
+      )
+    )
+      q.draft = { state: "discarded", text: "" };
     else q.draft = { state: text ? "ready" : "failed", text };
     log(s, `Draft ${q.draft.state} · ${receipt}`);
     office(s).revision++;
+    return q.draft.state === "ready";
   });
+  if (!ready) throw Error("Draft failed");
 }

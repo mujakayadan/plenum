@@ -1,19 +1,40 @@
+import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { read } from "./ledger.ts";
-import { convene, due, office } from "./meet.ts";
+import { signal } from "./monitor.ts";
+import { heartbeat, tick } from "./runtime.ts";
 
-for (;;) {
+const worker = randomUUID();
+const pulse = setInterval(() => {
+  void heartbeat().catch(() =>
+    console.error(new Date().toISOString(), "[ERROR] runtime: heartbeat unavailable"),
+  );
+}, 15000);
+let stopped = false;
+let started = false;
+let revision = -1,
+  next = 0;
+for (const event of ["SIGINT", "SIGTERM"] as const)
+  process.once(event, () => {
+    stopped = true;
+  });
+do {
   try {
-    if (due(office(await read()), new Date()))
-      await convene(
-        "Review commitments, changes, blockers and next steps with owners. Flag matters for the board.",
-        "independent",
-        true,
-      );
+    if (!started) {
+      await heartbeat();
+      started = true;
+    }
+    const state = await signal();
+    if (state.revision !== revision || Date.now() >= next) {
+      await tick(worker);
+      revision = state.revision;
+      next = Date.now() + 10000;
+    }
   } catch {
-    console.error(new Date().toISOString(), "[ERROR] plenum: scheduled check failed");
+    console.error(new Date().toISOString(), "[ERROR] runtime: check failed");
     if (process.argv.includes("--once")) process.exitCode = 1;
   }
-  if (process.argv.includes("--once")) break;
-  await delay(60000);
-}
+  if (stopped || process.argv.includes("--once")) break;
+  await delay(2000);
+} while (!stopped);
+
+clearInterval(pulse);

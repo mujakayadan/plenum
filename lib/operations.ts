@@ -1,7 +1,10 @@
+import { deadline } from "./board.ts";
 import { field, type Ledger, log, type RequestRecord } from "./ledger.ts";
 import { available, defaultSeats, names, roster } from "./roles.ts";
 
 type Note = {
+  source?: string;
+  expires?: string;
   at: string;
   scope: string;
   text: string;
@@ -50,6 +53,8 @@ export function note(s: Ledger, f: FormData) {
   const from = kind === "message" ? field(f, "from") : "Director";
   if (from !== "Director" && !available(s, from)) throw Error("Unknown sender");
   operations(s).notes.unshift({
+    ...(f.has("source") ? { source: field(f, "source") } : {}),
+    ...(f.has("expires") ? { expires: deadline(field(f, "expires")) } : {}),
     scope,
     kind,
     from,
@@ -59,11 +64,15 @@ export function note(s: Ledger, f: FormData) {
   log(s, `${kind} · ${from} → ${scope}`);
 }
 export function contextFor(s: Ledger, scope: string) {
-  const notes = operations(s).notes.filter((n) => n.scope === scope);
+  const notes = operations(s).notes.filter(
+    (n) => n.scope === scope && (!n.expires || n.expires >= new Date().toISOString().slice(0, 10)),
+  );
   const policy = notes.find((n) => n.kind === "policy");
   const selected = notes.filter((n) => n.kind !== "policy").slice(0, 5);
   if (policy) selected.unshift(policy);
-  return selected.map((n) => `${n.kind} · ${n.from}: ${n.text}`).join("\n");
+  return selected
+    .map((n) => `${n.kind} · ${n.from}${n.source ? ` [${n.source}]` : ""}: ${n.text}`)
+    .join("\n");
 }
 export function ready(s: Ledger, q: RequestRecord) {
   if (!q.terms.dependsOn) return true;

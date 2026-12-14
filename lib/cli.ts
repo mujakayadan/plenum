@@ -2,18 +2,54 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { confirm, preview } from "./control.ts";
+import { backend, transaction } from "./database.ts";
 import { digest, org, root } from "./ledger.ts";
+import { endorse, keygen, permit } from "./policy.ts";
+import { actor, backup, integrity, migrate, restore } from "./store.ts";
 import { tools } from "./tools.ts";
 import { promptKey } from "./unlock.ts";
 
 const [command = "status", ...args] = process.argv.slice(2);
 const verifier = join(root(), "director.json");
 const print = (v: unknown) => process.stdout.write(`${JSON.stringify(v, null, 2)}\n`);
+async function verifyDirector() {
+  const { salt, hash } = JSON.parse(
+    backend() === "postgres"
+      ? await transaction(root(), false, async (run) =>
+          String(
+            (await run("SELECT verifier FROM plenum_authority WHERE org=$1", org()))[0]?.verifier,
+          ),
+        )
+      : await readFile(verifier, "utf8"),
+  );
+  const key = await promptKey();
+  if (!timingSafeEqual(scryptSync(key, salt, 32), Buffer.from(hash, "hex")))
+    throw Error("Director authorization required");
+  return key;
+}
 async function run() {
+  if (command === "migrate") return migrate(root(), org());
+  if (command === "verify") return integrity(root(), org());
+  if (command === "doctor")
+    return { node: process.version, storage: backend(), ...(await integrity(root(), org())) };
+  if (command === "backup" || command === "restore") {
+    if (!args[0]) throw Error("Specify a backup path");
+    return (command === "backup" ? backup : restore)(root(), org(), args[0]);
+  }
   if (command === "init") {
     const key = process.env.EVP_DIRECTOR_KEY ?? (await promptKey());
     if (key.length < 16 || key.length > 200) throw Error("Use 16–200 characters");
     const salt = randomBytes(16).toString("hex");
+    if (backend() === "postgres") {
+      await transaction(root(), true, (run) =>
+        run(
+          "INSERT INTO plenum_authority(org,verifier) VALUES($1,$2)",
+          org(),
+          JSON.stringify({ salt, hash: scryptSync(key, salt, 32).toString("hex") }),
+        ),
+      );
+      return { organization: org(), initialized: true };
+    }
     await mkdir(root(), { recursive: true, mode: 0o700 });
     await writeFile(
       verifier,
@@ -22,19 +58,24 @@ async function run() {
     );
     return { organization: org(), initialized: true };
   }
+  if (command === "keygen" && args[0])
+    return keygen(args[0], await promptKey("Identity passphrase"));
+  if (command === "endorse" && args[0] && args[1]) {
+    const p = await preview(args[0]);
+    print(p);
+    await endorse(args[1], await promptKey("Identity passphrase"), args[0], digest(p));
+    return { endorsed: args[0] };
+  }
   if (command === "confirm" || command === "decline") {
     const id = args[0] ?? "",
       p = await preview(id);
-    print({ organization: org(), decision: command, ...p });
+    print({ decision: command, ...p });
     if (p.fields.op === "hosted")
       print(
         "Sends meeting brief, preferences, department context, relevant financial totals and positions to Codex. Hosted usage may apply.",
       );
     if (p.fields.op === "research") print("The query is sent to external literature indexes.");
-    const { salt, hash } = JSON.parse(await readFile(verifier, "utf8"));
-    const key = await promptKey();
-    if (!timingSafeEqual(scryptSync(key, salt, 32), Buffer.from(hash, "hex")))
-      throw Error("Director authorization required");
+    const key = await verifyDirector();
     process.env.EVP_DIRECTOR_KEY = key;
     try {
       await confirm(id, digest(p), key, command === "decline");
@@ -43,10 +84,10 @@ async function run() {
     }
     return { id, decision: command };
   }
-  const task = tools[`plenum_${command}`];
+  const task = tools[command === "admin-review" ? "plenum_review" : `plenum_${command}`];
   if (!task)
     throw Error(
-      "Choose status, cabinet, meet, assign, report, review, hr, init, confirm or decline",
+      "Choose admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
     );
   const fields: Record<string, string> = {};
   for (const arg of args) {
@@ -55,11 +96,19 @@ async function run() {
     if (i < 1 || !Object.hasOwn(task.fields, k)) throw Error("Use declared key=value fields only");
     fields[k] = arg.slice(i + 1);
   }
-  return task.run(fields);
+  if (command === "admin-review") {
+    await verifyDirector();
+    return actor.run("director", () => task.run(fields));
+  }
+  return permit(!!task.readOnly, () => task.run(fields));
 }
 try {
   print(await run());
 } catch (e) {
-  console.error(e instanceof Error ? e.message : "Action failed");
+  console.error(
+    e instanceof Error && !("code" in e) && !(e instanceof SyntaxError)
+      ? e.message
+      : "Action failed",
+  );
   process.exitCode = 1;
 }

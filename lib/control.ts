@@ -1,13 +1,17 @@
 import { randomUUID } from "node:crypto";
+import { objective } from "./board.ts";
 import { codexAsk } from "./codex.ts";
 import { dispatch, providerFor } from "./dispatch.ts";
 import { postEntry, usd } from "./finance.ts";
 import { authorize, decide } from "./gate.ts";
-import { digest, edit, field, log, propose, read } from "./ledger.ts";
+import { digest, edit, field, log, org, propose, read } from "./ledger.ts";
 import { convene, office } from "./meet.ts";
 import { changeTeam, note, operations, reviewWork, workFields } from "./operations.ts";
+import { checkQuorum, configure, guard, policy } from "./policy.ts";
 import { proposeResearch } from "./research.ts";
 import { available } from "./roles.ts";
+import { command } from "./runtime.ts";
+import { actor } from "./store.ts";
 export function form(fields: Record<string, string>) {
   const f = new FormData();
   for (const [k, v] of Object.entries(fields)) {
@@ -35,6 +39,12 @@ export async function request(fields: Record<string, string>) {
   if (
     ![
       ...decisions,
+      "reconcile",
+      "objective",
+      "policy",
+      "halt",
+      "resume",
+      "cancel",
       "settings",
       "outcome",
       "pause",
@@ -68,9 +78,20 @@ export async function preview(id: string) {
     a = s.approvals?.find((a) => a.id === id);
   if (a?.status !== "pending" || a.expires <= Date.now()) throw Error("No pending review");
   const q = s.requests.find((q) => q.id === a.fields.id);
-  return { id, fields: a.fields, terms: q?.terms, draft: q?.draft, expires: a.expires };
+  return {
+    id,
+    organization: org(),
+    policyVersion: policy(s).version,
+    fields: a.fields,
+    terms: q?.terms,
+    draft: q?.draft,
+    expires: a.expires,
+  };
 }
 export async function confirm(id: string, expected: string, key: string, decline = false) {
+  return actor.run("director", () => confirmAsOwner(id, expected, key, decline));
+}
+async function confirmAsOwner(id: string, expected: string, key: string, decline = false) {
   authorize(key);
   const p = await preview(id);
   if (digest(p) !== expected) throw Error("Review changed");
@@ -78,25 +99,35 @@ export async function confirm(id: string, expected: string, key: string, decline
     const a = s.approvals?.find((a) => a.id === id);
     if (a?.status !== "pending" || a.expires <= Date.now() || digest(a.fields) !== digest(p.fields))
       throw Error("Review unavailable");
+    if (p.policyVersion !== policy(s).version) throw Error("Policy changed");
+    if (!decline) {
+      checkQuorum(s, id, expected);
+      guard(
+        s,
+        field(form(p.fields), "op"),
+        p.terms && ["approve", "execute"].includes(p.fields.op ?? "") ? p.terms.cents : 0,
+      );
+    }
+    a.started = Date.now();
     a.status = decline ? "declined" : "running";
     log(s, `Director · ${a.status} · ${id}`);
   });
   if (decline) return;
   let ok = false;
   try {
-    await apply(form(p.fields), key);
+    await apply(form(p.fields), key, p.policyVersion);
     ok = true;
   } finally {
     await edit((s) => {
       const a = s.approvals?.find((a) => a.id === id);
-      if (a) {
+      if (a?.status === "running") {
         a.status = ok ? "done" : "failed";
         log(s, `Director · ${a.status} · ${id}`);
       }
     });
   }
 }
-async function apply(f: FormData, key: string) {
+async function apply(f: FormData, key: string, version: number) {
   const op = field(f, "op");
   if (op === "execute") return dispatch(field(f, "id"), field(f, "digest"), key);
   if (op === "research") {
@@ -120,7 +151,31 @@ async function apply(f: FormData, key: string) {
     return;
   }
   await edit((s) => {
+    if (policy(s).version !== version) throw Error("Policy changed");
     const c = office(s);
+    if (op === "reconcile") {
+      const id = field(f, "id");
+      const item =
+        s.runtime?.jobs.find((j) => j.id === id && j.state === "uncertain") ??
+        s.approvals?.find((a) => a.id === id && a.status === "uncertain");
+      if (!item || item.resolution) throw Error("Choose an unresolved interruption");
+      item.resolution = field(f, "evidence", 500);
+      log(s, `Reconciled · ${id}`);
+      return;
+    }
+    if (op === "objective") {
+      objective(s, f);
+      c.revision++;
+      return;
+    }
+    if (op === "policy") {
+      configure(s, f);
+      return;
+    }
+    if (["halt", "resume", "cancel"].includes(op)) {
+      command(s, op, String(f.get("id") ?? ""));
+      return;
+    }
     if (op === "manage") {
       const action = field(f, "action");
       if (action === "department" || action === "chair") {
@@ -161,8 +216,11 @@ async function apply(f: FormData, key: string) {
     } else if (op === "outcome" || op === "pause") {
       const meeting = c.meetings.find((m) => m.id === field(f, "id"));
       if (!meeting) throw Error();
-      if (op === "pause" && meeting.status === "collecting") meeting.status = "paused";
-      else if (op === "outcome" && !meeting.outcome && meeting.status === "complete")
+      if (op === "pause" && meeting.status === "collecting") {
+        const job = s.runtime?.jobs.find((j) => j.meeting === meeting.id && j.state === "running");
+        if (job) command(s, "cancel", job.id);
+        else meeting.status = "paused";
+      } else if (op === "outcome" && !meeting.outcome && meeting.status === "complete")
         meeting.outcome = field(f, "result", 1600);
       else throw Error();
       log(s, `${op} · ${meeting.id}`);
