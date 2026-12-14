@@ -10,7 +10,7 @@ FR-01 through FR-03 require independent analysis, a private trial roster and bou
 
 ## Decision
 
-Use separate Next.js processes with a shared per-organization JSON ledger. Serialize mutations by directory lock. Sign grants in Forum. Keep model calls outside the lock. Restrict activation to local records.
+Use separate Next.js processes with a shared per-organization JSON ledger. Serialize mutations by directory lock. Sign grants in Forum. Keep model calls outside the lock. Restrict activation to local records. Agora authenticates specialist requests with per-agent Ed25519 signatures bound to organization, time, nonce, command and fields. Store approved fingerprints and nonce checks under the ledger lock. Each specialist sees shared listings and its own inbox. A derived verifier separates director sign-in from agent authentication. Local clients share the host trust boundary.
 
 ## Alternatives considered
 

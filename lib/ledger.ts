@@ -20,6 +20,7 @@ function root(name = org()) {
 export type Terms = {
   organization: string;
   department?: string;
+  agent?: string;
   dependsOn?: string;
   deadline?: string;
   criteria?: string;
@@ -47,6 +48,7 @@ export type Ledger = {
   events: Entry[];
   cabinet?: unknown;
   market?: unknown;
+  talent?: unknown;
   finance?: unknown;
   departments?: string[];
   operations?: unknown;

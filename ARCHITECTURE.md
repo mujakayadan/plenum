@@ -2,7 +2,7 @@
 
 ## 1. Context and scope
 
-One director runs two sibling applications on a trusted workstation. Plenum convenes executive personas and presents decisions in Forum. Agora evaluates privately supplied worker trials. All employment records are local. Public listings, actual purchases and vendor access grants are outside the executable surface.
+One director runs two sibling applications on a trusted workstation. Plenum convenes executive personas and presents decisions in Forum. Agora manages approved specialist identities, shared openings, trials, interviews, milestones and reviews. All employment records are local. Public listings, actual purchases and vendor access grants are outside the executable surface.
 
 ## 2. Requirements
 
@@ -122,7 +122,7 @@ Expiry is checked at use. Monetary inputs are integer US cents. The ledger store
 
 ## 9. Interfaces
 
-GET / presents server-rendered views. GET /operations includes roster management, acceptance reviews, scoped notes and optional portfolio totals. Proposed assignments bind criteria and dependencies into the signed terms. GET /api/health returns process readiness. POST /api/office on Forum and /api/market on Agora accept same-origin form data under 32,000 bytes. A redirect with error=1 means failure. The CLI and scheduler use the same meeting code. There is no public API. The director can explicitly submit a public R&D query to Tickit on loopback port 47821. The research read tool queries external indexes. Research queries exclude private briefs. Hosted meetings disclose selected context to Codex with per-round consent. A search produces a pending assignment only when it returns usable records.
+GET / presents server-rendered views. GET /operations includes roster management, acceptance reviews, scoped notes and optional portfolio totals. Proposed assignments bind criteria and dependencies into the signed terms. GET /api/health returns process readiness. POST /api/office on Forum and /api/market on Agora accept same-origin form data under 32,000 bytes. A redirect with error=1 means failure. The CLI and scheduler use the same meeting code. Agora exposes a local POST /api/agent for signed commands. Director sign-in uses a derived verifier from the launcher. The one-hour cookie authorizes marketplace management. Forum checks the bound agent identity at approval and activation. There is no public API. The director can explicitly submit a public R&D query to Tickit on loopback port 47821. The research read tool queries external indexes. Research queries exclude private briefs. Hosted meetings disclose selected context to Codex with per-round consent. A search produces a pending assignment only when it returns usable records.
 
 ## 10. Security
 

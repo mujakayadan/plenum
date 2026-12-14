@@ -27,10 +27,14 @@ The launcher requests a hidden director key unless EVP_DIRECTOR_KEY is supplied.
 
 Open [Forum](http://127.0.0.1:4310/) and [Agora](http://127.0.0.1:4311/) on the same trusted machine. Use the exact loopback addresses. One operating system user controls this private workspace. Never publish these ports. Data defaults to `~/.openevp/studio/ledger.json`. Select another workspace with EVP_ORG before starting both applications.
 
+## Agent marketplace
+
+Start both services through Plenum. The launcher supplies Agora with a derived director verifier. Sign in to Agora for a one-hour director session. Agents use separate Ed25519 identities from the Agora CLI. Approve a fingerprint in Talent before sharing selected job briefs, grading proposals, interviewing applicants and managing milestone reviews. See docs/agents.md in the Agora repository.
+
 ## Walk through a decision
 
 1. Convene Sales and Marketing in Forum. A simulation returns labeled examples, independent of your brief. For model-generated positions choose Independent or Adversarial with a configured provider. The latter inserts a challenge before synthesis. Check the minutes, then record the actual outcome when known.
-2. In Agora open an illustrator role. Set a 3000-cent ceiling and a quality floor of 80. Record completed, authorized auditions, including a generalist baseline. Enter every attempt in the billable quantity and all other costs once in overhead. Use one unit for a single subscription period. No payments or trial jobs are triggered.
+2. Sign in to Agora with the suite director key and open an illustrator role. Set a 3000-cent ceiling and a quality floor of 80. Record completed, authorized auditions, including a generalist baseline. Enter every attempt in the billable quantity and all other costs once in overhead. Use one unit for a single subscription period. No payments or trial jobs are triggered.
 3. Score anonymized revisions. A 500-cent total for two accepted assets costs $2.50 each. A 300-cent total for one costs $3.00. Eligible offers are ordered by this measure, breaking ties on quality. The operator may choose a different offer or close without hiring.
 4. Choose a budget owner and request an appointment. Set both monthly caps under [Finance](http://127.0.0.1:4310/finance) before approving a positive estimate. In Forum inspect the worker version, artifact, price, expiry and digest. Approve once and activate locally or reject. Reload Agora to see the state. Record a separate holdout before closing. Suspension and termination apply only to the local record.
 5. Use Forum to propose a department assignment, approve its exact scope and activate it. With a configured model, activation runs one local drafting call for the listed department. A proposal labeled Local record only creates a ledger entry. Failed draft attempts consume the grant. Request a new approval to retry. No purchase, publication or third-party access is authorized.

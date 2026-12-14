@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -56,7 +56,14 @@ try {
       ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(4310 + i)],
       {
         cwd,
-        env: { ...process.env, EVP_DIRECTOR_KEY: i ? "" : key, EVP_MODEL: "fixture" },
+        env: {
+          ...process.env,
+          EVP_DIRECTOR_KEY: i ? "" : key,
+          AGORA_VERIFIER: i
+            ? createHash("sha256").update(`agora-director:${key}`).digest("hex")
+            : "",
+          EVP_MODEL: "fixture",
+        },
         stdio: "inherit",
       },
     );
@@ -73,16 +80,38 @@ try {
     }
     assert.equal((await fetch(url)).status, 200);
   }
+  const marketOrigin = "http://127.0.0.1:4311";
+  const signin = await fetch(`${marketOrigin}/api/market`, {
+    method: "POST",
+    headers: { origin: marketOrigin },
+    body: new URLSearchParams({ op: "login", key }),
+    redirect: "manual",
+  });
+  const cookie = signin.headers.get("set-cookie")?.split(";")[0] ?? "";
+  assert.ok(cookie);
   async function post(
     op: string,
     data: Record<string, string>,
     failure: boolean | "budget" = false,
   ) {
-    const market = ["open", "bid", "request", "grade", "holdout"].includes(op);
+    const market = [
+      "open",
+      "bid",
+      "request",
+      "grade",
+      "holdout",
+      "access",
+      "share",
+      "stage",
+      "accept",
+      "revise",
+      "rate",
+      "reply",
+    ].includes(op);
     const origin = market ? "http://127.0.0.1:4311" : "http://127.0.0.1:4310";
     const r = await fetch(origin + (market ? "/api/market" : "/api/office"), {
       method: "POST",
-      headers: { origin },
+      headers: market ? { origin, cookie } : { origin },
       body: new URLSearchParams({ ...data, op }),
       redirect: "manual",
     });
@@ -181,7 +210,82 @@ try {
   await post("holdout", { job, bid, result: "Passed" });
   await post("terminate", form);
   assert.equal((await read()).requests[0]?.status, "terminated");
-  for (const url of apps) assert.match(await (await fetch(url)).text(), /Local test artist/);
+  for (const url of apps)
+    assert.match(
+      await (await fetch(url, { headers: url === marketOrigin ? { cookie } : {} })).text(),
+      /Local test artist/,
+    );
+  const agent = async (...args: string[]) => {
+    const child = spawn(process.execPath, ["lib/client.ts", ...args], {
+      cwd: resolve("../agora"),
+      env: { ...process.env, AGORA_KEY_FILE: join(home, "fixture.pem") },
+    });
+    let output = "";
+    child.stdout.on("data", (chunk) => {
+      output += chunk;
+    });
+    const [code] = await once(child, "close");
+    assert.equal(code, 0, args[0]);
+    return JSON.parse(output);
+  };
+  const identity = await agent("init");
+  assert.equal(
+    (
+      await agent(
+        "register",
+        "name=Pilot",
+        "skills=Design",
+        "bio=Fixture",
+        "portfolio=Test",
+        "version=1",
+      )
+    ).state,
+    "pending",
+  );
+  await post("access", { agent: identity.id, state: "active" });
+  assert.equal((await agent("signin")).state, "active");
+  assert.equal((await agent("jobs")).length, 0);
+  await post("share", { job });
+  assert.equal((await agent("jobs"))[0].id, job);
+  await agent(
+    "apply",
+    `job=${job}`,
+    "days=3",
+    "pitch=Fixture",
+    "artifact=Test",
+    "price=fixed",
+    "units=1",
+    "rate=100",
+    "delivery=Hosted",
+  );
+  const item = (await agent("inbox"))[0];
+  assert.equal(item.job, job);
+  const target = { job, bid: item.offer };
+  await post("grade", {
+    ...target,
+    score: "90",
+    accepted: "1",
+    overhead: "0",
+    review: "Matches brief",
+  });
+  await post("reply", { ...target, text: "Which format?" });
+  await agent("message", `job=${job}`, "text=SVG");
+  await post("request", { ...target, department: "Marketing" });
+  const pending = (await read()).requests[0];
+  assert.ok(pending);
+  const grant = { id: pending.id, digest: pending.digest, key };
+  await post("access", { agent: identity.id, state: "blocked" });
+  await post("approve", grant, true);
+  await post("access", { agent: identity.id, state: "active" });
+  await post("approve", grant);
+  await post("execute", grant);
+  await post("stage", { ...target, text: "Final artwork" });
+  await agent("deliver", `job=${job}`, "stage=1", "revision=0", "text=Draft");
+  await post("revise", { ...target, stage: "1", revision: "1", text: "Adjust color" });
+  await agent("deliver", `job=${job}`, "stage=1", "revision=2", "text=Final");
+  await post("accept", { ...target, stage: "1", revision: "3", text: "Approved" });
+  await post("rate", { ...target, stars: "5", text: "Good revisions" });
+  assert.equal((await agent("inbox"))[0].rating, 5);
   process.stdout.write("Forum to Agora round trip passed\n");
 } finally {
   model.close();

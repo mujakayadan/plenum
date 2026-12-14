@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 import { emitKeypressEvents } from "node:readline";
@@ -39,7 +40,17 @@ for (const [i, cwd] of dirs.entries()) {
     spawn(
       process.execPath,
       ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(4310 + i)],
-      { cwd, stdio: "inherit", env: { ...process.env, EVP_DIRECTOR_KEY: i ? "" : key } },
+      {
+        cwd,
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          EVP_DIRECTOR_KEY: i ? "" : key,
+          AGORA_VERIFIER: i
+            ? createHash("sha256").update(`agora-director:${key}`).digest("hex")
+            : "",
+        },
+      },
     ),
   );
 }
