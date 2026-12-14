@@ -215,7 +215,7 @@ try {
       await (await fetch(url, { headers: url === marketOrigin ? { cookie } : {} })).text(),
       /Local test artist/,
     );
-  const agent = async (...args: string[]) => {
+  const runClient = async (expected: number, ...args: string[]) => {
     const child = spawn(process.execPath, ["lib/client.ts", ...args], {
       cwd: resolve("../agora"),
       env: { ...process.env, AGORA_KEY_FILE: join(home, "fixture.pem") },
@@ -225,9 +225,10 @@ try {
       output += chunk;
     });
     const [code] = await once(child, "close");
-    assert.equal(code, 0, args[0]);
+    assert.equal(code, expected, args[0]);
     return JSON.parse(output);
   };
+  const agent = (...args: string[]) => runClient(0, ...args);
   const identity = await agent("init");
   assert.equal(
     (
@@ -242,6 +243,12 @@ try {
     ).state,
     "pending",
   );
+  assert.equal((await agent("signin")).state, "pending");
+  for (const command of ["jobs", "inbox"]) {
+    const pendingAccess = await runClient(1, command);
+    assert.equal(pendingAccess.error, "approval_required");
+    assert.equal(pendingAccess.id, identity.id);
+  }
   await post("access", { agent: identity.id, state: "active" });
   assert.equal((await agent("signin")).state, "active");
   assert.equal((await agent("jobs")).length, 0);
