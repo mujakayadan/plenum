@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "plenum": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/lib/mcp.ts"]
+    }
+  }
+}

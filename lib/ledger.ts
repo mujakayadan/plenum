@@ -11,7 +11,7 @@ function checked(name: string) {
   if (!/^[a-z][a-z0-9-]{0,39}$/.test(name)) throw Error("Invalid organization");
   return name;
 }
-function root(name = org()) {
+export function root(name = org()) {
   return join(
     /* turbopackIgnore: true */ process.env.EVP_HOME ?? join(homedir(), ".openevp"),
     checked(name),
@@ -47,8 +47,14 @@ export type Ledger = {
   requests: RequestRecord[];
   events: Entry[];
   cabinet?: unknown;
-  market?: unknown;
-  talent?: unknown;
+  conversation?: { id: string; at: string; from: string; to: string; text: string }[];
+  capabilities?: Record<string, string[]>;
+  approvals?: {
+    id: string;
+    fields: Record<string, string>;
+    expires: number;
+    status: "pending" | "running" | "done" | "failed" | "declined";
+  }[];
   finance?: unknown;
   departments?: string[];
   operations?: unknown;
@@ -80,7 +86,7 @@ export async function read(name = org()): Promise<Ledger> {
     throw error;
   }
 }
-// Both local applications serialize short mutations. Never hold the lock over a model call.
+// Never hold the write lock over a model call.
 export async function edit<T>(fn: (s: Ledger) => T): Promise<T> {
   const base = root(),
     lock = join(base, "writing");
@@ -109,18 +115,4 @@ export function field(f: FormData, key: string, max = 200) {
   const val = f.get(key);
   if (typeof val !== "string" || !val.trim() || val.length > max) throw Error(`Invalid ${key}`);
   return val.trim();
-}
-export function numberField(f: FormData, k: string, max = 10000000) {
-  const n = Number(field(f, k));
-  if (!Number.isSafeInteger(n) || n < 0 || n > max) throw Error(`Invalid ${k}`);
-  return n;
-}
-export function local(request: Request, port: number) {
-  const host = `127.0.0.1:${port}`;
-  return (
-    request.headers.get("host") === host &&
-    request.headers.get("origin") === `http://${host}` &&
-    request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") &&
-    Number(request.headers.get("content-length") ?? Infinity) < 32000
-  );
 }

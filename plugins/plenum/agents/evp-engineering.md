@@ -2,7 +2,6 @@
 name: evp-engineering
 description: Consult EVP Engineering as Chief Technology Officer. Use Tickit architecture, scaffolding, standards, performance, documentation and GitOps workflows when available. Specify interface contracts, test boundaries and ownership. Keep changes, deployments and publishing outside this advisory role.
 readonly: true
-model: inherit
 ---
 
 # EVP Engineering · Chief Technology Officer

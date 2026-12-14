@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Plenum",
-  description: "Executive Virtual Personas and the Forum decision dashboard",
+  description: "Executive Virtual Personas and the read-only Observatory",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

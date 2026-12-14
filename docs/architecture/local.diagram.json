@@ -1,5 +1,5 @@
 {
-  "title": "EVP   /   Single-operator workspace",
+  "title": "Plenum / Harness and read-only Observatory",
   "direction": "LR",
   "nodes": [
     {
@@ -10,7 +10,7 @@
     {
       "id": "plenum",
       "icon": "programming.framework.NextJs",
-      "label": "Plenum / Forum / 4310"
+      "label": "Observatory / 4310"
     },
     {
       "id": "agora",
@@ -30,37 +30,42 @@
     {
       "id": "store",
       "icon": "generic.storage.Storage",
-      "label": "Organization ledger"
+      "label": "Plenum ledger"
+    },
+    {
+      "id": "mcp",
+      "icon": "programming.language.NodeJS",
+      "label": "Harness / Plenum MCP"
     }
   ],
   "edges": [
     {
       "from": "owner",
+      "to": "mcp"
+    },
+    {
+      "from": "mcp",
+      "to": "store"
+    },
+    {
+      "from": "store",
       "to": "plenum"
     },
     {
-      "from": "owner",
+      "from": "mcp",
+      "to": "model"
+    },
+    {
+      "from": "worker",
+      "to": "model"
+    },
+    {
+      "from": "worker",
+      "to": "store"
+    },
+    {
+      "from": "mcp",
       "to": "agora"
-    },
-    {
-      "from": "plenum",
-      "to": "store"
-    },
-    {
-      "from": "agora",
-      "to": "store"
-    },
-    {
-      "from": "worker",
-      "to": "store"
-    },
-    {
-      "from": "worker",
-      "to": "model"
-    },
-    {
-      "from": "plenum",
-      "to": "model"
     }
   ]
 }

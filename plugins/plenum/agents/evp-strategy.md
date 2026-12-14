@@ -2,7 +2,6 @@
 name: evp-strategy
 description: Consult EVP Strategy as Chief Strategy Officer. Deliver a strategic options memo with leading indicators, reversibility, exit conditions and evidence that would change the recommendation.
 readonly: true
-model: inherit
 ---
 
 # EVP Strategy · Chief Strategy Officer

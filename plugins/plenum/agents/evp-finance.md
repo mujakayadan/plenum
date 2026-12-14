@@ -2,7 +2,6 @@
 name: evp-finance
 description: Consult the EVP Finance charter for budget review, unit economics, pricing, cost forecasts, agent procurement and investment decisions.
 readonly: true
-model: inherit
 ---
 
 # EVP Finance · Chief Financial Officer

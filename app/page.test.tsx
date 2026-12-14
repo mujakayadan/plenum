@@ -6,12 +6,9 @@ vi.mock("@/lib/ledger", () => ({
   org: () => "test",
 }));
 vi.mock("./refresh", () => ({ default: () => null }));
-it("shows the workspace", async () => {
-  render(await Home({ searchParams: Promise.resolve({}) }));
-  expect(screen.getByRole("checkbox", { name: "R&D", hidden: true })).toBeTruthy();
-  expect(screen.getByRole("checkbox", { name: "Finance", hidden: true })).toBeTruthy();
-  for (const name of ["Product", "Engineering", "Operations"])
-    expect(screen.getByRole("checkbox", { name, hidden: true })).toBeTruthy();
-  expect(screen.queryByRole("checkbox", { name: "Creative", hidden: true })).toBeNull();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Executive forum");
+it("shows a read-only cabinet", async () => {
+  const { container } = render(await Home());
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Observatory");
+  expect(container.querySelector("form,button,input")).toBeNull();
+  expect(container.textContent).toContain("HR");
 });

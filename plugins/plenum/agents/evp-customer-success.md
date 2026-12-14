@@ -2,7 +2,6 @@
 name: evp-customer-success
 description: Consult EVP Customer Success as Chief Customer Officer. Prepare an onboarding plan, issue priorities, escalation path and a feedback digest. Draft replies without sending them.
 readonly: true
-model: inherit
 ---
 
 # EVP Customer Success · Chief Customer Officer

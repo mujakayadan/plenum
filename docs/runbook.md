@@ -1,35 +1,35 @@
 # Plenum operator runbook
 
-## Deploy
+## Start and stop
 
-Use Node 24+ and pnpm. Install both projects in sibling directories called plenum and agora. Run `pnpm install --frozen-lockfile`, `pnpm run check` and `pnpm build` in each. Run `pnpm run smoke` in Plenum with ports 4310 and 4311 free. Run `pnpm run suite` from Plenum and keep its terminal open. Only use the numeric loopback URLs printed by the launcher. Do not publish the generated container ports to a public interface.
+Use Node 24+ and pnpm. Run pnpm install --frozen-lockfile, pnpm run check, pnpm build, then pnpm run smoke with port 4310 free. Start with pnpm run observe. Stop the foreground launcher with Ctrl+C. Verify http://127.0.0.1:4310/api/health and the home page. A healthy web process does not prove a model or agent is available.
 
-## Rollback
+EVP_ORG defaults to studio. EVP_HOME selects the parent of the organization folder. Default workspace is ~/.openevp/<organization>. Keep loopback and local files private.
 
-Stop with Ctrl+C. Copy the organization directory before changing versions. Restore the two matching builds and check both health routes before allowing new decisions. Keep the ledger offline if its schema differs.
+## Harness actions
 
-## Configuration and secrets
+Use pnpm run evp review followed by the fields below. Confirm from a separate interactive terminal using pnpm run evp confirm REVIEW_ID or refuse with decline. Never provide a key to the model.
 
-EVP_HOME defaults to ~/.openevp and EVP_ORG defaults to studio. Set the same absolute home and organization in each process. Keep the directory private. Provide EVP_DIRECTOR_KEY through the hidden suite prompt or a protected process environment. Choose a random secret 16 to 200 characters long. Reuse it after restart to verify open approvals. Never put it in the repository. Rotating it invalidates existing signatures. Reject or revoke stale requests and submit fresh ones.
+| Purpose | Fields |
+| --- | --- |
+| Chair | op=manage action=chair chair=Operations |
+| Seat | op=manage action=department role=Creative state=appoint, suspend or dismiss |
+| Tools | op=manage action=capabilities role=HR tools=agora,ops-research |
+| Memory | op=manage action=note kind=policy, lesson or message, scope, text and message from |
+| Acceptance | op=manage action=review id, result=accept or return, note |
+| Budget | op=finance operation=limit owner=Organization amount=100 |
+| Expense | op=finance operation=expense owner, agent, reference and amount or request ID, reference and amount |
+| Void | op=finance operation=void reference |
+| Meeting | op=hosted mode=adversarial seats=Product,Engineering brief |
+| Schedule | op=settings schedule=off, daily or weekly and preferences |
+| Pause / outcome | op=pause id or op=outcome id result |
+| R&D | op=research query and draft |
+| Assignment | op=approve, execute, reject, revoke, suspend or terminate with id and digest |
 
-EVP_MODEL selects an operator-installed local chat model. EVP_MODEL_SALES, EVP_MODEL_MARKETING, EVP_MODEL_SECURITY, EVP_MODEL_LEGAL, EVP_MODEL_HR, EVP_MODEL_RD, EVP_MODEL_FINANCE, EVP_MODEL_PRODUCT, EVP_MODEL_ENGINEERING, EVP_MODEL_OPERATIONS, EVP_MODEL_CUSTOMER_SUCCESS, EVP_MODEL_INTELLIGENCE, EVP_MODEL_INFRASTRUCTURE, EVP_MODEL_CREATIVE, EVP_MODEL_STRATEGY, EVP_MODEL_CHAIR and EVP_MODEL_CHALLENGER override it. EVP_INFERENCE_PORT defaults to 11434. Use a trusted local endpoint with the Ollama /api/chat format. No model is bundled.
+Amounts are decimal USD. Positive assignments require monthly organization and department caps. Scheduled meetings use local inference only after 09:00 UTC daily or Mondays when records change. EVP_MODEL selects the Ollama-compatible model on port EVP_INFERENCE_PORT (11434 by default). Per-seat overrides use EVP_MODEL_ followed by uppercase department names with spaces replaced by underscores and RD for R&D. Configure the CLI, worker and MCP environments consistently.
 
-## Monitoring and alerts
+Hosted meetings disclose briefs, applicable notes, preferences, financial totals and responses to Codex. Research uses the Tickit research hub and OPS_MCP_TOKEN, disclosing the query to external indexes. Neither operation runs without a separate director decision. EVP_PORTFOLIO accepts comma-separated organization slugs for read-only totals.
 
-Check /api/health on each port. Review failure events in Forum and worker diagnostics on stderr. If no meeting appears, check cadence, UTC time, changes since last review, model availability and worker uptime. Simulation requires no model. A failed independent round never automatically becomes a simulation.
+## Incident response and recovery
 
-## Incident response
-
-Stop the processes, preserve the organization folder and withhold external actions. Rotate the director key if it may have been disclosed. If a writer crashed, confirm no writers remain before renaming the abandoned writing directory for inspection. Resume after reviewing the last ledger and receipts. Pause an abandoned collecting round in Forum, then convene a fresh round.
-
-## Backup and restore
-
-Quiesce both apps and worker. Copy the entire organization directory to protected backup storage. Test a restore in a separate EVP_HOME, check pending IDs and reconcile completed actions against receipts. No cloud backup is automatic.
-
-## Disaster recovery
-
-Start from reviewed sources and the most recent reconciled backup. Use a fresh director key and revoke outstanding approvals before resuming. If the ledger is lost, reconstruct from the last backup and operator records. No recovery time guarantee is offered.
-
-## Routine operations
-
-Review pending items before their 24-hour expiry. The schedule is off by default. Daily or Monday runs become eligible at 09:00 UTC on the matching day with changed revision. Each eligible day is attempted once while the worker is running. Missed prior days are skipped. A pause prevents late results from committing. It cannot retract a request already sent. Close searches after recording holdouts and separately suspend or terminate appointments in Forum.
+Stop all writers before copying the organization directory. Check active processes before removing a stale writing lock. Restore a backup to an isolated directory and inspect counts, outstanding grants and receipts before resuming. Never rerun a pending operation blindly. For suspected key disclosure stop access and reconcile pending decisions. Preserve the directory, quarantine the verifier and initialize a fresh key with pnpm run evp init. Revoke unused grants. Roll back using a matched application build and backup.

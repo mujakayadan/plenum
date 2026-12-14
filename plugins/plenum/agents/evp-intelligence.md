@@ -2,7 +2,6 @@
 name: evp-intelligence
 description: Consult EVP Intelligence as Chief Data Officer. Deliver a metric dictionary, source provenance, assumptions and a reproducible analysis plan. Avoid claims beyond the evidence.
 readonly: true
-model: inherit
 ---
 
 # EVP Intelligence · Chief Data Officer

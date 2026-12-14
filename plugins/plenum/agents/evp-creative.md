@@ -2,7 +2,6 @@
 name: evp-creative
 description: Consult EVP Creative as Creative Director. Prepare an original creative brief, asset list, production constraints and review rubric. Track provenance and hand publication to the director.
 readonly: true
-model: inherit
 ---
 
 # EVP Creative · Creative Director

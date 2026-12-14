@@ -2,7 +2,7 @@
   "name": "plenum",
   "version": "0.1.0",
   "private": true,
-  "description": "Executive Virtual Personas and the Forum decision dashboard",
+  "description": "Executive personas for coding harnesses and read-only Plenum Observatory",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.20.0",
@@ -21,9 +21,10 @@
     "check": "biome ci . && pnpm run typecheck && pnpm run test",
     "worker": "node lib/worker.ts",
     "evp": "node lib/cli.ts",
-    "suite": "node lib/suite.ts",
     "smoke": "node lib/smoke.ts",
-    "bundle": "litemcp compile plugins/plenum --to codex --out build/codex && litemcp compile plugins/plenum --to claude-code --out build/claude-code"
+    "bundle": "node lib/bundle.ts",
+    "mcp": "node lib/mcp.ts",
+    "observe": "node lib/observe.ts"
   },
   "dependencies": {
     "next": "16.4.6",

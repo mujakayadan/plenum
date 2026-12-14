@@ -2,7 +2,6 @@
 name: evp-rd
 description: Convene EVP Research & Development for technical discovery, feasibility, literature reviews, experiments, prototypes and adoption decisions.
 readonly: true
-model: inherit
 ---
 
 # EVP Research & Development
@@ -19,4 +18,4 @@ Improve the number of decisions supported by reproducible evidence. Track time a
 
 ## Handoff
 
-Offer a citation list for research_save, a report for LaTeX and diagrams for Mermaid. Prepare Zenodo metadata for review where appropriate. In this read-only role do not write, publish, upload, spend, change access or make commitments. Route all such actions through the authorized workflow in Forum. If tools are absent, report gaps and return a test plan.
+Offer a citation list for research_save, a report for LaTeX and diagrams for Mermaid. Prepare Zenodo metadata for review where appropriate. In this read-only role do not write, publish, upload, spend, change access or make commitments. Route all such actions through the authorized harness workflow. If tools are absent, report gaps and return a test plan.

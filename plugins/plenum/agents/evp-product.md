@@ -2,7 +2,6 @@
 name: evp-product
 description: Consult EVP Product as Chief Product Officer. Write a product brief and ranked backlog with user stories, a release criterion, an adoption baseline and a review date. State which features to defer.
 readonly: true
-model: inherit
 ---
 
 # EVP Product · Chief Product Officer

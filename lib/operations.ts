@@ -71,11 +71,7 @@ export function ready(s: Ledger, q: RequestRecord) {
   return parent?.status === "executed" && parent.review?.accepted === true;
 }
 export function enforce(s: Ledger, q: RequestRecord) {
-  if (q.terms.agent) {
-    const directory = s.talent as { agents: { id: string; state: string }[] } | undefined;
-    if (!directory?.agents.some((a) => a.id === q.terms.agent && a.state === "active"))
-      throw Error("Inactive specialist");
-  }
+  if (q.terms.agent) throw Error("External appointments require marketplace review");
   const owner = q.terms.action === "assign" ? q.terms.recipient : (q.terms.department ?? "HR");
   if (!available(s, owner) || !ready(s, q)) throw Error("Assignment is blocked");
 }
