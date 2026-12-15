@@ -22,7 +22,7 @@
     "worker": "node lib/worker.ts",
     "evp": "node lib/cli.ts",
     "smoke": "node lib/smoke.ts",
-    "bundle": "node lib/bundle.ts",
+    "bundle": "node lib/bundle.ts && node lib/verify-bundles.ts",
     "mcp": "node lib/mcp.ts",
     "observe": "next start -H 127.0.0.1 -p 4310"
   },

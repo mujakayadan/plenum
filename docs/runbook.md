@@ -24,6 +24,7 @@ Use pnpm run evp review followed by the fields below. Confirm from a separate in
 | Schedule | op=settings schedule=off, daily or weekly and preferences |
 | Pause / outcome | op=pause id or op=outcome id result |
 | R&D | op=research query and draft |
+| Investigation | op=investigation schedule=once, daily or weekly with repos, seats and brief. Use schedule=off to cancel the plan |
 | Emergency controls | op=halt or resume, op=cancel id=JOB_ID |
 | Reconciliation | op=reconcile id=INTERRUPTED_ID evidence="Verified outcome" |
 | Policy | op=policy action=limits cap=2500 seats=10 shadow=off dual=off hosted=off externalResearch=off |
@@ -44,6 +45,36 @@ Hosted meetings disclose briefs, applicable notes, preferences, financial totals
 Use `pnpm run evp queue key=planning mode=simulation seats=Product,Finance "brief=Plan the pilot"`. Keys identify a job for its lifetime. Optional priority ranges from 0 to 9, maxAttempts from 1 to 3, and runAt accepts an ISO timestamp within 24 hours. Default priority is 5 and the default is one attempt. Queue capacity is 100 waiting or running jobs. Scheduled meetings use two attempts. A failed local meeting can retry after 30 seconds per attempt. A lost 90-second lease requires reconciliation when completion cannot be established. An interrupted draft never retries automatically. Halt cancels running jobs, pauses collecting meetings and holds queued work. Already transmitted requests may finish. Review outstanding jobs before resuming.
 
 Use independent for sealed assessments, adversarial for an additional challenge and debate for an additional isolated reply from each seat. Simulation uses scripted examples. All invited seats must respond. Hosted rounds support independent and adversarial. A report can include due=YYYY-MM-DD. Use parent=REPORT_ID to reply to its sender or escalate to Board. Replies acknowledge their parent. Overdue reports appear on Runtime and in scheduled briefs. Reports are harness attributions. A source and expiration on a memory note affect what is included in model context. Expired notes remain in history.
+
+## Repository investigations
+
+In the organization directory create a private `repositories.json` mapping short lower-case aliases to absolute Git roots. Only administrators should edit this file. A Linux example follows. Use absolute Windows paths with forward slashes on Windows.
+
+```json
+{"service":"/srv/code/service","client":"/srv/code/client"}
+```
+
+All authorized operators in this organization can read eligible committed files through the configured aliases. Register only repositories approved for those readers and the chosen model. Keep the configuration consistent across processes. The broker lists regular, committed source and documentation blobs up to 256 KiB from a pinned HEAD. It filters paths, skips symlinks, submodules and selected sensitive files, and masks common credential lines. Filtering cannot guarantee secret-free content. The working tree, untracked files, shell commands and remote tool calls are outside the interface. Repository content is untrusted evidence.
+
+Use `plenum_investigate` or `pnpm run evp investigate`. All fields are strings. Run action=probe repos=service,client from each participant to verify the current mappings. Use action=open with repos, seats and brief. Supply the returned ID to each independently authorized seat. A harness attribution records what the caller supplies. The server does not authenticate distinct models or people per seat. Use the same organization on every client. Local investigations expire after one hour.
+
+```sh
+pnpm run evp investigate action=list id=ID seat=Product repo=service filter=README offset=0
+pnpm run evp investigate action=read id=ID seat=Product repo=service path=README.md line=1
+pnpm run evp investigate action=read id=ID seat=Product repo=client path=README.md line=1
+pnpm run evp investigate action=submit id=ID seat=Product "text=Compare the entry points [service:README.md:1] [client:README.md:1]"
+pnpm run evp investigate action=reveal id=ID
+pnpm run evp investigate action=close id=ID "review=CHALLENGE" "summary=BOARD_SYNTHESIS"
+pnpm run evp status detail=ID
+```
+
+Each seat gets 32 evidence calls across at most four repositories. Lists return 80 paths at a time. A read returns up to 80 numbered lines with bounded line length. Submit once per seat. Include at least one [alias:path:line] from each repository. Validation checks the line against the seat's retrieved ranges. Reviewers remain responsible for interpreting the evidence. Reveal waits for every report. Close records the challenge and synthesis as meeting minutes. Request op=cancel with the investigation ID to stop an interactive review.
+
+### Autonomous runs
+
+Use `pnpm run evp review op=investigation schedule=weekly repos=service,client seats=Product,Engineering "brief=Review the current release"` and inspect the returned director review. One plan is active per organization. Approval covers future HEAD snapshots under those registered roots. A replacement or schedule=off cancels unfinished jobs from the plan. A policy change requires renewed approval. A changed repository mapping fails closed. Restore clears plans. A halt suspends dispatch.
+
+Start `pnpm run worker` with EVP_MODEL, EVP_ADAPTER and EVP_INFERENCE_PORT set for an authorized loopback server. The worker uses local inference only. Configure all seats, Challenger and Chair through a common default or overrides. The once schedule runs on the next worker tick. Daily runs after 09:00 UTC, weekly on Mondays after 09:00 UTC, including days without new minutes. A missed calendar day is skipped. A failed run stays failed until the next scheduled window or a newly approved run. Model calls are limited to ten turns per seat, three simultaneous seats and two final calls for the challenge and synthesis. The model requests scoped list or read operations through JSON. Invalid output, missing citations or incomplete quorum prevent completion. Runtime lists evidence calls and sealed counts. Completed minutes include commit IDs. The process needs no dashboard or interactive session.
 
 ## Access and policy
 

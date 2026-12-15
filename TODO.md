@@ -63,6 +63,8 @@ The harness requests independent opinions and preserves dissent. The director re
 
 - [x] Verify SQLite and PostgreSQL transaction recovery, concurrency and exclusive job claims.
 - [x] Verify reviewer endorsements, emergency controls, local debate, objectives and live observation.
+- [x] Exercise the shared investigation workflow through seven generated MCP entry points.
+- [ ] Check clean-install delegation, model independence, trust and provider readiness in each actual host.
 - [ ] Exercise the CI matrix and restore procedures on deployment hosts.
 - [ ] Integrate an organization identity provider and managed service identities before remote team access.
 - [ ] Prove retention limits, capacity, failover, monitoring and recovery targets on production infrastructure.

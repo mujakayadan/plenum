@@ -43,6 +43,8 @@ export type RequestRecord = {
 };
 export type Entry = { at: string; summary: string };
 export type Ledger = {
+  plan?: import("./inquiry-worker.ts").Plan;
+  investigations?: import("./investigation.ts").Investigation[];
   runtime?: import("./runtime.ts").Runtime;
   governance?: import("./policy.ts").Governance;
   requests: RequestRecord[];

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { transaction } from "./database.ts";
 import { complete, prepare } from "./dispatch.ts";
+import { duePlan, investigateJob, type Plan } from "./inquiry-worker.ts";
 import { edit, type Ledger, log, org, read, root } from "./ledger.ts";
 import { convene, due, type Meeting, office } from "./meet.ts";
 import { guard } from "./policy.ts";
@@ -16,7 +17,8 @@ export type Job = {
   requestedAt?: number;
   attempt: number;
   maxAttempts: number;
-  kind: "meeting" | "scheduled" | "draft";
+  plan?: Plan;
+  kind: "investigation" | "meeting" | "scheduled" | "draft";
   topic: string;
   seats: string[];
   mode: string;
@@ -38,7 +40,7 @@ export function runtime(s: Ledger): Runtime {
 export function enqueue(
   s: Ledger,
   spec: Pick<Job, "key" | "topic" | "mode" | "seats" | "kind"> &
-    Partial<Pick<Job, "priority" | "receipt" | "maxAttempts" | "runAt" | "expires">>,
+    Partial<Pick<Job, "plan" | "priority" | "receipt" | "maxAttempts" | "runAt" | "expires">>,
   now = Date.now(),
 ) {
   const rt = runtime(s);
@@ -103,6 +105,8 @@ export function enqueue(
 export function cancel(s: Ledger, j: Job, now = Date.now()) {
   if (j.state !== "running" && j.state !== "queued") throw Error("Job already closed");
   j.state = "cancelled";
+  for (const i of s.investigations ?? [])
+    if (i.job === j.id && i.stage !== "complete") i.stage = "cancelled";
   j.finished = now;
   const m = office(s).meetings.find((m) => m.id === j.meeting);
   if (m?.status === "collecting") m.status = "paused";
@@ -114,11 +118,20 @@ export function command(s: Ledger, action: string, id?: string) {
   const rt = runtime(s);
   if (action === "cancel") {
     const j = rt.jobs.find((j) => j.id === id);
-    if (!j) throw Error("Unknown job");
+    if (!j) {
+      const i = s.investigations?.find(
+        (i) => i.id === id && !i.job && ["collecting", "revealed"].includes(i.stage),
+      );
+      if (!i) throw Error("Unknown job or investigation");
+      i.stage = "cancelled";
+      log(s, `Cancelled investigation · ${id}`);
+      return;
+    }
     cancel(s, j);
   } else if (action === "halt" || action === "resume") {
     rt.halted = action === "halt";
     if (rt.halted) {
+      for (const i of s.investigations ?? []) if (i.stage !== "complete") i.stage = "cancelled";
       for (const j of rt.jobs) if (j.state === "running") cancel(s, j);
       for (const m of office(s).meetings) if (m.status === "collecting") m.status = "paused";
     }
@@ -152,6 +165,8 @@ export function recover(s: Ledger, now = Date.now()) {
     if (q?.draft?.state === "running") q.draft = { state: "failed", text: "" };
     j.state = m?.status === "complete" || q?.draft?.state === "ready" ? "completed" : "uncertain";
     j.finished = now;
+    for (const i of s.investigations ?? [])
+      if (i.job === j.id && i.stage !== "complete") i.stage = "cancelled";
     log(s, `Lease expired · ${j.state} · ${j.id}`);
   }
   const activeReceipts = new Set(
@@ -202,6 +217,28 @@ export function claim(s: Ledger, worker: string, now = Date.now(), id?: string) 
 export function schedule(s: Ledger, now: number) {
   const c = office(s);
   if (
+    s.plan &&
+    duePlan(s, now) &&
+    runtime(s).jobs.filter((j) => ["running", "queued"].includes(j.state)).length < 100
+  ) {
+    const day = new Date(now).toISOString().slice(0, 10);
+    const plan = s.plan;
+    enqueue(
+      s,
+      {
+        key: `review:${plan.id}:${day}`,
+        topic: plan.brief,
+        mode: "independent",
+        kind: "investigation",
+        plan: structuredClone(plan),
+        seats: plan.seats,
+        priority: 7,
+      },
+      now,
+    );
+    plan.last = day;
+  }
+  if (
     runtime(s).jobs.filter((j) => j.state === "queued" || j.state === "running").length < 100 &&
     !runtime(s).halted &&
     due(c, new Date(now))
@@ -244,7 +281,8 @@ export async function runNext(worker: string, id?: string) {
   }, 20000);
   let failure = false;
   try {
-    if (job.kind === "draft") {
+    if (job.kind === "investigation") await investigateJob(job);
+    else if (job.kind === "draft") {
       const assignment = await edit((s) => {
         guard(s, "execute");
         return prepare(s, job);
@@ -286,7 +324,10 @@ export async function runNext(worker: string, id?: string) {
       j.state = failure ? "failed" : "completed";
       j.finished = Date.now();
       if (failure) {
-        j.error = "Incomplete execution. Check provider, policy and inputs.";
+        j.error =
+          j.kind === "investigation"
+            ? "Incomplete investigation. Check repository bindings, local model availability, evidence citations and seat reports."
+            : "Incomplete execution. Check provider, policy and inputs.";
         const q = s.requests.find((q) => q.receipt && q.receipt === j.receipt);
         if (q?.draft?.state === "running") q.draft = { state: "failed", text: "" };
         if (j.kind === "scheduled") office(s).lastRevision = -1;
@@ -312,7 +353,7 @@ export async function tick(worker: string) {
     const s = await read(),
       now = Date.now(),
       jobs = s.runtime?.jobs ?? [];
-    const scheduled = !s.runtime?.halted && due(office(s), new Date(now));
+    const scheduled = duePlan(s, now) || (!s.runtime?.halted && due(office(s), new Date(now)));
     if (
       scheduled ||
       jobs.some(

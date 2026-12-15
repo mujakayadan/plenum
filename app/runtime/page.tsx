@@ -30,6 +30,43 @@ export default async function Runtime() {
       <div className="grid">
         <div>
           <section>
+            <h2>Repository investigations</h2>
+            <p>
+              Schedule · {s.plan?.schedule ?? "off"} {s.plan?.repos}{" "}
+              {s.plan && s.plan.version !== g.version && " · Policy changed, renew approval"}
+            </p>
+            {s.investigations?.slice(0, 12).map((i) => (
+              <article key={i.id}>
+                <strong>{i.brief}</strong>
+                <p>
+                  {i.stage !== "complete" && i.stage !== "cancelled" && i.expires <= Date.now()
+                    ? "expired"
+                    : i.stage}{" "}
+                  · {i.seats.filter((r) => r.report).length}/{i.seats.length} sealed
+                </p>
+                {i.sources.map((src) => (
+                  <p key={src.name}>
+                    {src.name} · <code>{src.commit.slice(0, 12)}</code>
+                  </p>
+                ))}
+                {i.seats.map((r) => (
+                  <details key={r.name}>
+                    <summary>
+                      {r.name} · {r.calls} evidence calls
+                    </summary>
+                    {i.stage === "complete" &&
+                      r.reads.map((ref, index) => (
+                        <p key={ref.blob + ref.start + String(index)}>
+                          {ref.repo} / {ref.path} · {ref.start}–{ref.end}
+                        </p>
+                      ))}
+                  </details>
+                ))}
+                <code>{i.id}</code>
+              </article>
+            ))}
+          </section>
+          <section>
             <h2>Objectives</h2>
             {!s.objectives?.length && <p>No targets set.</p>}
             {scorecard(s)

@@ -2,6 +2,7 @@ import { escalations, message, scorecard } from "./board.ts";
 import { assignment, request } from "./control.ts";
 import { discover } from "./discover.ts";
 import { report } from "./finance.ts";
+import { investigate } from "./investigation.ts";
 import { edit, org, read } from "./ledger.ts";
 import { convene, office } from "./meet.ts";
 import { chairFor, operations, performance } from "./operations.ts";
@@ -40,6 +41,7 @@ const routing: Record<string, RegExp> = {
   Strategy: /strategy|portfolio/i,
 };
 export const tools: Record<string, Tool> = {
+  plenum_investigate: investigate,
   plenum_status: {
     description:
       "Read executive activity, costs, work and director review IDs. Use detail for a specific meeting or request.",
@@ -63,6 +65,17 @@ export const tools: Record<string, Tool> = {
         );
       return {
         organization: org(),
+        investigationSchedule: s.plan,
+        investigations: s.investigations
+          ?.slice(0, 15)
+          .map(({ id, brief, stage, expires, seats, sources }) => ({
+            id,
+            brief,
+            stage,
+            expires,
+            sources,
+            seats: seats.map(({ name, calls, report }) => ({ name, calls, sealed: !!report })),
+          })),
         governance: policy(s),
         halted: s.runtime?.halted ?? false,
         jobs: s.runtime?.jobs.slice(-20).reverse(),
@@ -225,8 +238,9 @@ export const tools: Record<string, Tool> = {
       hosted: "on or off",
       externalResearch: "on or off",
       cap: "Maximum assignment cents",
-      op: "reconcile, policy, halt, resume, cancel, objective, manage, finance, settings, research, hosted, pause, outcome, approve, execute, reject, revoke, suspend or terminate",
-      id: "Meeting or request ID",
+      repos: "Comma-separated registered Git aliases",
+      op: "investigation, reconcile, policy, halt, resume, cancel, objective, manage, finance, settings, research, hosted, pause, outcome, approve, execute, reject, revoke, suspend or terminate",
+      id: "Meeting, investigation, job or request ID",
       digest: "Exact assignment digest",
       action:
         "create, update, transfer, enroll, revoke, limits, department, chair, capabilities, note or review",
@@ -247,11 +261,11 @@ export const tools: Record<string, Tool> = {
       request: "Settlement ID",
       owner: "Budget owner",
       preferences: "Organization preferences",
-      schedule: "off, daily or weekly",
+      schedule: "off, daily, weekly or once for investigations",
       query: "Public literature query",
       draft: "Private research brief",
-      brief: "Hosted meeting brief",
-      seats: "Seat limit or comma-separated hosted seats",
+      brief: "Hosted meeting or investigation brief",
+      seats: "Seat limit or comma-separated investigation or hosted seats",
       mode: "independent or adversarial",
     },
     required: ["op"],

@@ -70,6 +70,11 @@ export default async function Home() {
                     {m.outcome && <p>Outcome · {m.outcome}</p>}
                   </>
                 )}
+                {m.sources?.map((src) => (
+                  <p key={src.name}>
+                    {src.name} · <code>{src.commit}</code>
+                  </p>
+                ))}
                 <code>{m.id}</code>
               </article>
             ))}

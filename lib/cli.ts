@@ -70,6 +70,10 @@ async function run() {
     const id = args[0] ?? "",
       p = await preview(id);
     print({ decision: command, ...p });
+    if (p.fields.op === "investigation" && p.fields.schedule !== "off")
+      print(
+        "Approves local model review of future committed snapshots in these registered repositories. Changing the schedule replaces the current plan and cancels unfinished investigation jobs.",
+      );
     if (p.fields.op === "hosted")
       print(
         "Sends meeting brief, preferences, department context, relevant financial totals and positions to Codex. Hosted usage may apply.",
@@ -87,7 +91,7 @@ async function run() {
   const task = tools[command === "admin-review" ? "plenum_review" : `plenum_${command}`];
   if (!task)
     throw Error(
-      "Choose admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
+      "Choose investigate, admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
     );
   const fields: Record<string, string> = {};
   for (const arg of args) {

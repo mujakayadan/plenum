@@ -189,6 +189,8 @@ export async function restore(dir: string, name: string, file: string) {
     if (a.status === "pending" || a.status === "running") a.status = "declined";
   s.runtime ??= { jobs: [], halted: true };
   s.runtime.halted = true;
+  delete s.plan;
+  for (const i of s.investigations ?? []) if (i.stage !== "complete") i.stage = "cancelled";
   for (const j of s.runtime.jobs)
     if (["queued", "running"].includes(j.state)) {
       j.state = "cancelled";

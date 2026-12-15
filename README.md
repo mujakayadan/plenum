@@ -18,7 +18,7 @@ pnpm run observe
 
 Run `pnpm run worker` in a second terminal for queued and scheduled meetings. The worker can run while the viewer is closed. Use `pnpm run evp migrate` once per empty destination. SQLite is the default. PostgreSQL, role enrollment, approval policies and restore drills are covered in the [runbook](docs/runbook.md).
 
-The MCP server runs independently of the dashboard. Register node with the absolute path to lib/mcp.ts in any stdio host. For Codex use `codex mcp add plenum -- node /absolute/path/to/plenum/lib/mcp.ts`. Start a fresh session. With LiteMCP on PATH run `pnpm run bundle` for Codex and Claude Code bundles. Choose one registration method per host. Codex native agent TOMLs are in build/codex/.codex/agents. Install the desired files into the host agents directory. Review existing names first.
+The MCP server runs independently of the dashboard. Register node with the absolute path to lib/mcp.ts in any stdio host. For Codex use `codex mcp add plenum -- node /absolute/path/to/plenum/lib/mcp.ts`. Start a fresh session. With LiteMCP on PATH run `pnpm run bundle` to build Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode and Copilot packages. The bundle check exercises their generated stdio entries against one shared disposable investigation. Keep build paths stable and verify installation separately in each host. Choose one registration method per host. Codex native agent TOMLs are in build/codex/.codex/agents. Install the desired files into the host agents directory. Review existing names first.
 
 ## Work from the harness
 
@@ -28,6 +28,7 @@ The MCP server runs independently of the dashboard. Register node with the absol
 | plenum_status | Inspect meeting, performance, review and assignment records |
 | plenum_report | Attribute an authorized contribution to a seat in the Observatory |
 | plenum_queue | Submit an idempotent local meeting with a priority, start time and retry limit |
+| plenum_investigate | Probe Git access, open a pinned review, list and read evidence, seal cited positions and close after challenge |
 | plenum_meet | Run isolated local opinions or an explicit scripted simulation |
 | plenum_assign | Propose internal work with criteria, deadline, dependency and USD estimate |
 | plenum_review | Queue a human decision without sending a key through MCP |
@@ -48,6 +49,18 @@ pnpm run evp confirm REVIEW_ID
 ```
 
 Review the exact fields in your own terminal before entering the hidden director key. Use decline instead of confirm to refuse. Activation requires a separate op=execute with the same assignment ID and digest and a new director review. See the [runbook](docs/runbook.md) for all control families.
+
+## Investigate repositories
+
+Register trusted Git roots in the active organization's private `repositories.json` as described in the [runbook](docs/runbook.md#repository-investigations). Start a new MCP session after installing a bundle. Try “Have Product and Engineering independently review the registered service and client repositories, challenge their findings and record the board decision.” The host supplies the independent contexts for interactive reviews. Plenum owns evidence retrieval, citation checks and quorum.
+
+```sh
+pnpm run evp investigate action=probe repos=service,client
+pnpm run evp investigate action=open repos=service,client seats=Product,Engineering "brief=Assess adoption risks"
+pnpm run evp status detail=INVESTIGATION_ID
+```
+
+A director can approve a separate autonomous investigation plan for the local worker. It runs without an open harness and requires a configured local model capable of following JSON instructions. Review its schedule, current jobs and evidence counts on Runtime.
 
 ## Observe
 

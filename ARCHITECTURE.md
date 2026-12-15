@@ -68,9 +68,11 @@ sequenceDiagram
 
 The harness requests independent opinions and preserves dissent. The director reviews a specific proposal in a separate terminal. The Observatory reads outcomes.
 
+Repository investigations use the same tool contract across stdio and CLI clients. The evidence broker resolves administrator-registered aliases, pins commits and reads selected blobs by object ID. The harness orchestrates interactive seats. A leased worker runs approved local plans with isolated histories and a bounded JSON request loop. Each seat must cite previously retrieved lines from every source. The challenge and board synthesis are recorded after full quorum. Only the host can establish the provenance of interactive submissions.
+
 ## 8. Data
 
-SQLite keeps a database per organization at `~/.openevp/<organization>/plenum.sqlite`. PostgreSQL uses an organization key in each table. The workspace stores one JSON document per ledger section, a revision head and a hash-linked commit history. Heartbeats occupy a separate row. Monetary values use integer US cents.
+SQLite keeps a database per organization at `~/.openevp/<organization>/plenum.sqlite`. PostgreSQL uses an organization key in each table. The workspace stores one JSON document per ledger section, a revision head and a hash-linked commit history. Heartbeats occupy a separate row. Investigation records store commit IDs, read ranges, blob IDs and submitted findings. Raw source pages stay in the temporary model context. The private repository registry resides outside the ledger. Monetary values use integer US cents.
 
 ```mermaid
 erDiagram
@@ -104,7 +106,7 @@ Inspect local events and receipts. Never include secrets in prompts or logs.
 
 ## 12. Scalability and performance
 
-SQLite uses WAL and immediate transactions. PostgreSQL serializes writers on an organization row. Mutations compare sections and store changed documents. Reads still decode the whole workspace. Up to four seat calls run at once. One meeting and up to two total jobs can hold leases per organization.
+SQLite uses WAL and immediate transactions. PostgreSQL serializes writers on an organization row. Mutations compare sections and store changed documents. Reads still decode the whole workspace. Up to four meeting seat calls or three autonomous investigation seats run at once. The Git tree cache holds at most four manifests keyed by canonical root digest and commit. One meeting and up to two total jobs can hold leases per organization.
 
 ## 13. Resilience and disaster recovery
 

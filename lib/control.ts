@@ -4,13 +4,14 @@ import { codexAsk } from "./codex.ts";
 import { dispatch, providerFor } from "./dispatch.ts";
 import { postEntry, usd } from "./finance.ts";
 import { authorize, decide } from "./gate.ts";
+import { configurePlan, reviewPlan } from "./inquiry-worker.ts";
 import { digest, edit, field, log, org, propose, read } from "./ledger.ts";
 import { convene, office } from "./meet.ts";
 import { changeTeam, note, operations, reviewWork, workFields } from "./operations.ts";
 import { checkQuorum, configure, guard, policy } from "./policy.ts";
 import { proposeResearch } from "./research.ts";
 import { available } from "./roles.ts";
-import { command } from "./runtime.ts";
+import { cancel, command } from "./runtime.ts";
 import { actor } from "./store.ts";
 export function form(fields: Record<string, string>) {
   const f = new FormData();
@@ -39,6 +40,7 @@ export async function request(fields: Record<string, string>) {
   if (
     ![
       ...decisions,
+      "investigation",
       "reconcile",
       "objective",
       "policy",
@@ -55,6 +57,7 @@ export async function request(fields: Record<string, string>) {
     ].includes(op)
   )
     throw Error("Unknown director action");
+  if (op === "investigation") fields = await reviewPlan(fields);
   return edit((s) => {
     if (
       decisions.includes(op) &&
@@ -129,6 +132,10 @@ async function confirmAsOwner(id: string, expected: string, key: string, decline
 }
 async function apply(f: FormData, key: string, version: number) {
   const op = field(f, "op");
+  if (op === "investigation" && f.get("schedule") !== "off") {
+    const live = await reviewPlan({ repos: field(f, "repos") });
+    if (live.binding !== field(f, "binding")) throw Error("Repository scope changed");
+  }
   if (op === "execute") return dispatch(field(f, "id"), field(f, "digest"), key);
   if (op === "research") {
     f.set("key", key);
@@ -153,6 +160,13 @@ async function apply(f: FormData, key: string, version: number) {
   await edit((s) => {
     if (policy(s).version !== version) throw Error("Policy changed");
     const c = office(s);
+    if (op === "investigation") {
+      for (const j of s.runtime?.jobs ?? [])
+        if (j.kind === "investigation" && (j.state === "queued" || j.state === "running"))
+          cancel(s, j);
+      configurePlan(s, f);
+      return;
+    }
     if (op === "reconcile") {
       const id = field(f, "id");
       const item =
