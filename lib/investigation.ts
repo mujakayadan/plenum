@@ -1,16 +1,24 @@
 import { randomUUID } from "node:crypto";
 import { inspect, pin, type Reference, type Source, scope } from "./evidence.ts";
-import { edit, type Ledger, log, read } from "./ledger.ts";
+import { digest, edit, type Ledger, log, read } from "./ledger.ts";
 import { office, type Position, type Usage } from "./meet.ts";
 import { guard, policy } from "./policy.ts";
 import { available, roles } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
+import { actor } from "./store.ts";
 
-type Dossier = { name: string; reads: Reference[]; calls: number; report?: Position };
+type Dossier = {
+  operator?: string;
+  name: string;
+  reads: Reference[];
+  calls: number;
+  report?: Position;
+};
 export type Investigation = {
   id: string;
   brief: string;
   sources: Source[];
+  version: number;
   started: number;
   expires: number;
   job?: string;
@@ -40,6 +48,7 @@ function current(s: Ledger, id: string, job?: string) {
   if (
     !record ||
     record.job !== job ||
+    record.version !== policy(s).version ||
     record.expires <= Date.now() ||
     !["collecting", "revealed"].includes(record.stage)
   )
@@ -66,6 +75,7 @@ export async function open(
   repos: string,
   seats: string[],
   job?: { id: string; binding: string },
+  operators?: string[],
 ) {
   if (!brief.trim() || brief.length > 1800) throw Error("Supply a brief");
   check(await read(), seats);
@@ -80,7 +90,22 @@ export async function open(
       ).length >= 8
     )
       throw Error("Investigation limit");
+    if (
+      operators &&
+      (operators.length !== seats.length ||
+        new Set(operators).size !== seats.length ||
+        operators.some(
+          (id) =>
+            !policy(s).principals.some(
+              (p) => p.id === id && !p.revoked && p.expires > Date.now() && p.role === "operator",
+            ),
+        ))
+    )
+      throw Error("Assign a distinct active operator to each seat");
+    if (!job && !operators && actor.getStore()?.startsWith("operator:"))
+      throw Error("Supply registered operators for each seat");
     const record: Investigation = {
+      version: policy(s).version,
       id: randomUUID(),
       brief,
       sources,
@@ -88,7 +113,12 @@ export async function open(
       expires: Date.now() + 3600000,
       ...(job ? { job: job.id } : {}),
       stage: "collecting",
-      seats: seats.map((name) => ({ name, reads: [], calls: 0 })),
+      seats: seats.map((name, index) => ({
+        name,
+        reads: [],
+        calls: 0,
+        ...(operators?.[index] ? { operator: operators[index] } : {}),
+      })),
     };
     s.investigations.unshift(record);
     current(s, record.id, job?.id);
@@ -103,31 +133,74 @@ export async function open(
 }
 function seatFor(record: Investigation, name: string) {
   const seat = record.seats.find((r) => r.name === name);
+  if (seat?.operator && actor.getStore() !== `operator:${seat.operator}`)
+    throw Error("Seat belongs to another operator");
   if (!seat || seat.report || record.stage !== "collecting" || seat.calls >= 32)
     throw Error("Seat unavailable or evidence budget exhausted");
   return seat;
 }
 export async function evidence(id: string, seat: string, f: Fields, job?: string) {
-  const source = await edit((s) => {
-    const record = current(s, id, job);
-    const source = record.sources.find((r) => r.name === f.repo);
-    if (!source) throw Error("Outside investigation scope");
-    seatFor(record, seat).calls++;
-    return source;
-  });
-  const data = await inspect(source, f.path, Number(f.line ?? 1), f.filter, Number(f.offset ?? 0));
-  await edit((s) => {
-    const record = current(s, id, job);
-    const target = record.seats.find((r) => r.name === seat);
-    if (!target || target.report || record.stage !== "collecting") throw Error("Seat closed");
-    if (data.reference) target.reads.push(data.reference);
-  });
-  return data;
+  const request = randomUUID();
+  const args = {
+    repo: f.repo,
+    path: f.path,
+    line: Number(f.line ?? 1),
+    filter: f.filter,
+    offset: Number(f.offset ?? 0),
+  };
+  const fingerprint = digest([id, seat, args]);
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const trace = `Git evidence · ${request} · attempt ${attempt} · ${fingerprint}`;
+    let retry = false;
+    try {
+      const source = await edit((s) => {
+        const record = current(s, id, job);
+        const source = record.sources.find((r) => r.name === args.repo);
+        if (!source) throw Error("Outside investigation scope");
+        seatFor(record, seat).calls++;
+        log(s, `${trace} · requested · ${id} · ${seat} · ${source.name}@${source.commit}`);
+        return source;
+      });
+      const data = await inspect(source, args.path, args.line, args.filter, args.offset).catch(
+        (error: unknown) => {
+          retry =
+            attempt === 1 &&
+            error instanceof Error &&
+            "code" in error &&
+            ["EAGAIN", "EBUSY", "ETIMEDOUT"].includes(String(error.code));
+          throw error;
+        },
+      );
+      await edit((s) => {
+        const record = current(s, id, job);
+        const target = record.seats.find((r) => r.name === seat);
+        if (
+          !target ||
+          target.report ||
+          record.stage !== "collecting" ||
+          !record.sources.some(
+            (r) =>
+              r.name === source.name && r.commit === source.commit && r.binding === source.binding,
+          )
+        )
+          throw Error("Seat closed");
+        if (data.reference) target.reads.push(data.reference);
+        log(s, `${trace} · verified · ${data.reference?.blob ?? "list"}`);
+      });
+      return data;
+    } catch (error) {
+      await edit((s) => log(s, `${trace} · ${retry ? "retry" : "stopped"}`));
+      if (!retry) throw error;
+    }
+  }
+  throw Error("Evidence unavailable");
 }
 export async function submit(id: string, seat: string, text: string, model: string, job?: string) {
   return edit((s) => {
     const record = current(s, id, job),
       d = record.seats.find((r) => r.name === seat);
+    if (d?.operator && actor.getStore() !== `operator:${d.operator}`)
+      throw Error("Seat belongs to another operator");
     if (!d || d.report || record.stage !== "collecting" || !text.trim() || text.length > 4000)
       throw Error("Invalid report or duplicate");
     const refs = [...text.matchAll(/\[([a-z0-9-]+):([^:\]\n]+):(\d+)\]/g)];
@@ -200,6 +273,7 @@ export const investigate: Tool = {
     brief: "Decision question",
     repos: "Comma-separated registered Git aliases",
     seats: "Comma-separated executive names",
+    operators: "Comma-separated enrolled operator IDs in seat order",
     id: "Investigation ID",
     seat: "Assigned executive",
     repo: "One alias",
@@ -215,32 +289,52 @@ export const investigate: Tool = {
   async run(f) {
     const id = f.id ?? "",
       seat = f.seat ?? "";
-    switch (f.action) {
-      case "probe": {
-        guard(await read(), "meet");
-        const sources = await pin(f.repos ?? "");
-        return Promise.all(
-          sources.map(async (src) => {
-            const result = await inspect(src);
-            return { repo: src.name, commit: src.commit, files: result.total };
-          }),
-        );
+    try {
+      switch (f.action) {
+        case "probe": {
+          guard(await read(), "meet");
+          const sources = await pin(f.repos ?? "");
+          return await Promise.all(
+            sources.map(async (src) => {
+              const result = await inspect(src);
+              const file = result.files?.find((path) => path === "README.md") ?? result.files?.[0];
+              if (!file) throw Error("No eligible Git evidence");
+              const sample = await inspect(src, file);
+              return {
+                repo: src.name,
+                commit: src.commit,
+                files: result.total,
+                blob: sample.reference?.blob,
+              };
+            }),
+          );
+        }
+        case "open":
+          return await open(
+            f.brief ?? "",
+            f.repos ?? "",
+            seatsFor(f.seats ?? ""),
+            undefined,
+            f.operators?.split(",").map((id) => id.trim()),
+          );
+        case "list":
+          return evidence(id, seat, { ...f, path: "" });
+        case "read":
+          if (!f.path) throw Error("Select a path");
+          return evidence(id, seat, f);
+        case "submit":
+          return await submit(id, seat, f.text ?? "", "Harness attribution");
+        case "reveal":
+          return await reveal(id);
+        case "close":
+          return await finish(id, f.review ?? "", f.summary ?? "");
+        default:
+          throw Error("Unknown investigation operation");
       }
-      case "open":
-        return open(f.brief ?? "", f.repos ?? "", seatsFor(f.seats ?? ""));
-      case "list":
-        return evidence(id, seat, { ...f, path: "" });
-      case "read":
-        if (!f.path) throw Error("Select a path");
-        return evidence(id, seat, f);
-      case "submit":
-        return submit(id, seat, f.text ?? "", "Harness attribution");
-      case "reveal":
-        return reveal(id);
-      case "close":
-        return finish(id, f.review ?? "", f.summary ?? "");
-      default:
-        throw Error("Unknown investigation operation");
+    } catch (error) {
+      if (["submit", "reveal", "close", "probe", "open"].includes(f.action ?? ""))
+        await edit((s) => log(s, `Investigation stopped · ${f.action} · ${digest([id, seat])}`));
+      throw error;
     }
   },
 };

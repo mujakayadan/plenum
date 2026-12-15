@@ -28,6 +28,17 @@ async function verifyDirector() {
   return key;
 }
 async function run() {
+  if (command === "economics") {
+    if (!args[0]) throw Error("Supply a paired measurement file");
+    const { economics } = await import("./economics.ts");
+    let data: unknown;
+    try {
+      data = JSON.parse(await readFile(args[0], "utf8"));
+    } catch {
+      throw Error("Cannot read measurement JSON");
+    }
+    return economics(data);
+  }
   if (command === "migrate") return migrate(root(), org());
   if (command === "verify") return integrity(root(), org());
   if (command === "doctor")
@@ -91,7 +102,7 @@ async function run() {
   const task = tools[command === "admin-review" ? "plenum_review" : `plenum_${command}`];
   if (!task)
     throw Error(
-      "Choose investigate, admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
+      "Choose economics, investigate, admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
     );
   const fields: Record<string, string> = {};
   for (const arg of args) {

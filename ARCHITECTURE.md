@@ -68,7 +68,7 @@ sequenceDiagram
 
 The harness requests independent opinions and preserves dissent. The director reviews a specific proposal in a separate terminal. The Observatory reads outcomes.
 
-Repository investigations use the same tool contract across stdio and CLI clients. The evidence broker resolves administrator-registered aliases, pins commits and reads selected blobs by object ID. The harness orchestrates interactive seats. A leased worker runs approved local plans with isolated histories and a bounded JSON request loop. Each seat must cite previously retrieved lines from every source. The challenge and board synthesis are recorded after full quorum. Only the host can establish the provenance of interactive submissions.
+Repository investigations use the same tool contract across stdio and CLI clients. The evidence broker resolves administrator-registered aliases, pins commits and reads selected blobs by object ID. The harness orchestrates interactive seats. A leased worker runs approved local plans with isolated histories and a bounded JSON request loop. Each seat must cite previously retrieved lines from every source. The challenge and board synthesis are recorded after full quorum. Registered operators bind one active identity to each interactive seat. A policy version change invalidates the investigation. Unbound supervised sessions rely on host attribution. Only the host can establish model provenance. Evidence attempts record a correlation ID, input digest and outcome without storing raw requests.
 
 ## 8. Data
 

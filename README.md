@@ -60,6 +60,8 @@ pnpm run evp investigate action=open repos=service,client seats=Product,Engineer
 pnpm run evp status detail=INVESTIGATION_ID
 ```
 
+For identity-bound seats, supply `operators=ID1,ID2` in seat order when opening. Registered operators must use this mode. Each participant needs the assigned identity. Run the [supervised pilot](docs/runbook.md#supervised-pilot) with `pnpm run bundle` and `pnpm run pilot codex`. Compare measured costs with `pnpm run evp economics measurements.json`.
+
 A director can approve a separate autonomous investigation plan for the local worker. It runs without an open harness and requires a configured local model capable of following JSON instructions. Review its schedule, current jobs and evidence counts on Runtime.
 
 ## Observe

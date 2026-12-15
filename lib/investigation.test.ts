@@ -154,3 +154,42 @@ it("stops before inference on changed repository approval", async () => {
   expect(mock).not.toHaveBeenCalled();
   expect((await read()).runtime?.jobs[0]?.state).toBe("failed");
 });
+
+import { policy } from "./policy.ts";
+import { actor } from "./store.ts";
+
+it("binds seats to active operators and stops after a policy change", async () => {
+  const ids = [randomUUID(), randomUUID()];
+  await edit((s) => {
+    policy(s).principals = ids.map((id) => ({
+      id,
+      name: id,
+      key: "fixture",
+      role: "operator",
+      revoked: false,
+      expires: Date.now() + 60000,
+    }));
+  });
+  const run = (i: number, f: Record<string, string>) =>
+    actor.run(`operator:${ids[i]}`, () => investigate.run(f));
+  const open = { ...spec, action: "open" };
+  await expect(run(0, open)).rejects.toThrow("registered");
+  await expect(run(0, { ...open, operators: [ids[0], ids[0]].join(",") })).rejects.toThrow(
+    "distinct",
+  );
+  const { id } = (await run(0, { ...open, operators: ids.join(",") })) as { id: string };
+  const fields = { id, action: "read", seat: "Engineering", repo: "first", path: "README.md" };
+  await expect(run(1, fields)).rejects.toThrow("another operator");
+  await expect(run(1, { ...fields, action: "submit", text: "confidential note" })).rejects.toThrow(
+    "another operator",
+  );
+  await run(0, fields);
+  await edit((s) => {
+    policy(s).version++;
+  });
+  await expect(run(0, fields)).rejects.toThrow("unavailable");
+  const events = (await read()).events.map((e) => e.summary).join("\n");
+  expect(events).toContain("Investigation stopped · submit");
+  expect(events).toContain("verified");
+  expect(events).not.toContain("confidential note");
+});

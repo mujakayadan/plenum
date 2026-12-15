@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "check": "biome ci . && pnpm run typecheck && pnpm run test",
     "worker": "node lib/worker.ts",
+    "pilot": "node lib/pilot.ts",
     "evp": "node lib/cli.ts",
     "smoke": "node lib/smoke.ts",
     "bundle": "node lib/bundle.ts && node lib/verify-bundles.ts",

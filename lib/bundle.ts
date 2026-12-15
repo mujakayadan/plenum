@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 const folder = await mkdtemp(join(tmpdir(), "plenum-bundle-"));
 const runtime = [
@@ -50,20 +50,18 @@ try {
           "-NoProfile",
           "-NonInteractive",
           "-Command",
-          `litemcp compile $env:EVP_SOURCE --to ${harness} --out build/${harness};exit $LASTEXITCODE`,
+          `litemcp compile $env:EVP_SOURCE --to ${harness} --runtime copy --out build/${harness};exit $LASTEXITCODE`,
         ],
         { env: { ...process.env, EVP_SOURCE: folder }, stdio: "inherit" },
       );
     else
-      execFileSync("litemcp", ["compile", folder, "--to", harness, "--out", out], {
-        stdio: "inherit",
-      });
-    if (harness === "antigravity") {
-      const path = join(out, "mcp_config.json");
-      const config = JSON.parse(await readFile(path, "utf8"));
-      config.mcpServers.plenum.args = [resolve(out, "lib", "mcp.ts")];
-      await writeFile(path, `${JSON.stringify(config, null, 2)}\n`);
-    }
+      execFileSync(
+        "litemcp",
+        ["compile", folder, "--to", harness, "--runtime", "copy", "--out", out],
+        {
+          stdio: "inherit",
+        },
+      );
     await cp(join(folder, "lib"), join(out, "lib"), { recursive: true });
     await cp("node_modules/postgres", join(out, "node_modules", "postgres"), {
       recursive: true,

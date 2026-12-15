@@ -56,7 +56,7 @@ In the organization directory create a private `repositories.json` mapping short
 
 All authorized operators in this organization can read eligible committed files through the configured aliases. Register only repositories approved for those readers and the chosen model. Keep the configuration consistent across processes. The broker lists regular, committed source and documentation blobs up to 256 KiB from a pinned HEAD. It filters paths, skips symlinks, submodules and selected sensitive files, and masks common credential lines. Filtering cannot guarantee secret-free content. The working tree, untracked files, shell commands and remote tool calls are outside the interface. Repository content is untrusted evidence.
 
-Use `plenum_investigate` or `pnpm run evp investigate`. All fields are strings. Run action=probe repos=service,client from each participant to verify the current mappings. Use action=open with repos, seats and brief. Supply the returned ID to each independently authorized seat. A harness attribution records what the caller supplies. The server does not authenticate distinct models or people per seat. Use the same organization on every client. Local investigations expire after one hour.
+Use `plenum_investigate` or `pnpm run evp investigate`. All fields are strings. Run action=probe repos=service,client from each participant to verify the current mappings and read a sample committed blob per repository. An empty eligible manifest stops the probe. Use action=open with repos, seats and brief. Supply the returned ID to each independently authorized seat. For registered operators, include operators=ID1,ID2 with a distinct active operator ID per seat in order. Each seat must read and submit with its assigned identity. Policy changes invalidate open cases. Supervised local sessions without bindings trust harness attribution. Distinct identities alone cannot prove independent model contexts. Each Git attempt logs a request identifier and input digest with its outcome. Only transient Git errors allow one retry after another scope and policy check. Use the same organization on every client. Local investigations expire after one hour.
 
 ```sh
 pnpm run evp investigate action=list id=ID seat=Product repo=service filter=README offset=0
@@ -91,3 +91,22 @@ Policy cap is in US cents per assignment. Seats limits meeting size. Shadow mode
 Run `pnpm run evp doctor` or `pnpm run evp verify` to verify the current state and commit chain. Store the reported head outside the database for comparison. A chain in the same database cannot independently attest to administrator changes.
 
 Use `pnpm run evp backup PATH` to create a consistent workspace checkpoint at a new protected path. Preserve the full database, commit history and director verifier separately. Checkpoints contain private material and a checksum, without encryption or a signature. Restore only trusted copies. Stop writers and point EVP_HOME to an isolated empty location with the same EVP_ORG, or select a separate initialized PostgreSQL database. Run `pnpm run evp restore PATH`, verify the head and inspect counts, receipts and open work. The restore starts a new chain referencing the checkpoint, disables schedules and dual control, clears identities, halts execution, cancels outstanding jobs and invalidates unconsumed grants and reviews. Initialize the destination director if needed. Re-enroll operators and reviewers, restore intended policy and reconcile evidence before approving resume. Roll back using a matched build and database snapshot.
+
+## Supervised pilot
+
+Run `pnpm run bundle` followed by `pnpm run pilot codex` with the Codex CLI on PATH and no PLENUM_DATABASE_URL. The test uses an ephemeral read-only app-server thread, two disposable Git repositories and deterministic labels. Use `pnpm run pilot opencode` for a native OpenCode Code Mode trial with an isolated home and a loopback scripted endpoint. Set PLENUM_OPENCODE_BIN to the native executable if the PATH entry is a shell wrapper. Run `pnpm run pilot package-opencode` for a direct stdio check of the generated OpenCode package. Package tests alone cannot qualify a host. Each successful run writes `build/pilot-TARGET.json` with timing, cases, pinned commits, audit events and audit head. Direct Git timing covers only two reads and label checks per case. Host timing includes the complete two-seat process. Neither timing measures reviewer cost. Require 20 correct cited decisions and 10 explicit fault stops with intact sibling reads. An assertion failure invalidates the run. No model judgment, production policy enforcement or savings are inferred. Keep supervision and seek director review before expansion.
+
+Compare actual paired reviews with `pnpm run evp economics measurements.json`. The following synthetic example illustrates the schema.
+
+```json
+{
+  "days": 30, "hourlyCents": 6000, "buildCents": 100000, "maintenanceCents": 20000,
+  "cases": [{
+    "id": "case-1", "requester": "team-a",
+    "direct": {"attempts": 1, "accepted": true, "reviewSeconds": 600, "modelCents": 0, "infrastructureCents": 1},
+    "plenum": {"attempts": 2, "accepted": true, "reviewSeconds": 300, "modelCents": 20, "infrastructureCents": 3}
+  }]
+}
+```
+
+Use unique case IDs and stable pseudonymous requester IDs. Count only verified reports as accepted. Include all attempts, failed work, retries and reviewer time in each arm's totals. Use integer cents in one currency and annual maintenance. The comparison divides total cost by accepted reports, rounds to cents and returns null for missing denominators. Annual volume extrapolates accepted Plenum reports after each requester's first over the observed days. Projected savings must exceed build plus annual maintenance. This estimate grants no execution authority.
