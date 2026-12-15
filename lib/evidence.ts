@@ -140,3 +140,21 @@ async function loadManifest(cwd: string, source: Source) {
   }
   return files;
 }
+
+export async function githubOrigin(source: Source) {
+  const cwd = await resolveRoot(source.name);
+  if (digest(cwd) !== source.binding) throw Error("Repository scope changed");
+  let raw: string;
+  try {
+    raw = (await git(cwd, "config", "--local", "--get", "remote.origin.url")).trim();
+  } catch {
+    throw Error("GitHub origin unavailable");
+  }
+  const slug =
+    /^(?:https:\/\/github\.com\/|git@github\.com:)([a-z0-9-]{1,39}\/[a-z0-9_.-]{1,100}?)((?:\.git)?)$/i.exec(
+      raw,
+    )?.[1];
+  if (!slug || slug.includes("..") || slug.endsWith("/."))
+    throw Error("Expected a plain GitHub origin");
+  return slug;
+}

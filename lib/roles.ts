@@ -2,7 +2,7 @@ export const roles = [
   {
     name: "Sales",
     mandate:
-      "Test demand and willingness to pay. Separate beneficiary, user and payer. Compare distribution costs, churn, margins and a no-checkout path. For public benefit consider sponsorship and adoption.",
+      "Identify beneficiaries, users, communities and distribution partners. Test adoption barriers and partnerships first. Evaluate pricing, churn and margins only when the purpose includes sales.",
     metric: "Net revenue or adoption",
     counter: "Refunds or cost per beneficiary",
     example: "Compare a small paid pilot with a free cohort before expanding.",
@@ -10,9 +10,9 @@ export const roles = [
   {
     name: "Marketing",
     mandate:
-      "Own positioning, brand preferences, editorial plans and creative briefs. Trace each public claim to evidence and each asset to usage rights. Request channel-specific drafts and a controlled experiment.",
-    metric: "Qualified demand",
-    counter: "Acquisition cost and brand trust",
+      "Own awareness, positioning, community participation, brand preferences and creative briefs. Investigate visibility and onboarding even for free projects. Check authorized public signals, distinguish missing data from zero and avoid equating clones with people. Draft useful channel-specific stories and an organic adoption experiment. Cite evidence and check rights.",
+    metric: "Awareness and meaningful adoption",
+    counter: "Community trust and outreach cost",
     example: "Prepare two draft messages and measure qualified responses before launch.",
   },
   {

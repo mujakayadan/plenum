@@ -2,6 +2,7 @@ import { escalations, message, scorecard } from "./board.ts";
 import { assignment, request } from "./control.ts";
 import { discover } from "./discover.ts";
 import { report } from "./finance.ts";
+import { assignments, broad, project, projectFields } from "./initiative.ts";
 import { investigate } from "./investigation.ts";
 import { edit, org, read } from "./ledger.ts";
 import { convene, office } from "./meet.ts";
@@ -11,23 +12,32 @@ import { available, roster } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
 import { enqueue } from "./runtime.ts";
 
+function projectTopic(f: { brief?: string; stage?: string; purpose?: string }) {
+  const brief = f.brief ?? "";
+  if (!brief.trim() || brief.length > 1800) throw Error("Supply a brief");
+  if (!f.stage && !f.purpose && !broad(brief)) return brief;
+  const goals = project(brief, f.stage, f.purpose);
+  return `${brief}\nProject goals ${JSON.stringify(goals)}`;
+}
 const defaults: Record<string, string[]> = {
   Engineering: ["ops-architecture", "ops-standards", "ops-performance"],
-  Marketing: ["ops-google", "ops-msgraph"],
+  Marketing: ["ops-github", "ops-google", "ops-msgraph"],
   Security: ["ops-security"],
   Legal: ["ops-inhouse"],
   "R&D": ["ops-research", "ops-oss", "ops-zenodo", "ops-latex"],
   Infrastructure: ["ops-aws", "ops-vercel", "ops-digitalocean"],
   Finance: ["ops-aws", "ops-models"],
-  Intelligence: ["ops-memory", "ops-research"],
+  Intelligence: ["ops-github", "ops-memory", "ops-research"],
   HR: ["agora"],
   Operations: ["ops-control", "ops-core"],
 };
 const routing: Record<string, RegExp> = {
   Product: /roadmap|feature|product|launch|user/i,
-  Engineering: /software|code|build|architecture|implement/i,
+  Engineering:
+    /software|code|build|architecture|implement|timeout|bug|error|regression|failing test/i,
   Operations: /operation|deliver|schedule|plan/i,
-  Marketing: /brand|content|launch|marketing|campaign/i,
+  Marketing:
+    /brand|content|launch|marketing|campaign|awareness|discoverability|stars|linkedin|reddit|outreach/i,
   Sales: /sell|pric|market|revenue|commercial/i,
   Finance: /cost|budget|pric|spend|revenue|commercial/i,
   HR: /hir|talent|recruit|specialist|freelanc/i,
@@ -45,9 +55,12 @@ export const tools: Record<string, Tool> = {
   plenum_status: {
     description:
       "Read executive activity, costs, work and director review IDs. Use detail for a specific meeting or request.",
-    fields: { detail: "Exact meeting or assignment ID" },
+    fields: {
+      detail: "Exact meeting or assignment ID",
+      seat: "Executive follow-up backlog awaiting meeting outcomes",
+    },
     readOnly: true,
-    async run({ detail }) {
+    async run({ detail, seat }) {
       const s = await read(),
         c = office(s);
       const work = s.requests.map(({ id, status, terms, digest, draft, review }) => ({
@@ -58,6 +71,25 @@ export const tools: Record<string, Tool> = {
         draft,
         review,
       }));
+      if (seat) {
+        if (!available(s, seat)) throw Error("Inactive department");
+        return c.meetings
+          .filter(
+            (m) =>
+              m.status === "complete" &&
+              m.mode !== "simulation" &&
+              !m.outcome &&
+              m.seats.includes(seat),
+          )
+          .slice(0, 30)
+          .map((m) => ({
+            id: m.id,
+            started: m.started,
+            brief: m.brief,
+            position: m.positions.find((p) => p.name === seat),
+            decision: m.summary,
+          }));
+      }
       if (detail)
         return (
           c.meetings.find((m) => m.id === detail) ??
@@ -101,12 +133,20 @@ export const tools: Record<string, Tool> = {
     description:
       "Route a brief to relevant EVP charters. Use independent harness contexts only when delegated by the user. Never label a shared conversation independent.",
     readOnly: true,
-    fields: { brief: "Optional task for routing", seat: "Specific executive name" },
-    async run({ brief, seat }) {
+    fields: {
+      ...projectFields,
+      scope: "full for project reviews or focused for a particular issue",
+      brief: "Optional task for routing",
+      seat: "Specific executive name",
+    },
+    async run({ brief = "", seat, stage, purpose, scope }) {
+      if (scope && !["focused", "full"].includes(scope)) throw Error("Choose full or focused");
+      const full =
+        !seat && (scope === "full" || (!scope && (!brief || !!stage || !!purpose || broad(brief))));
       const s = await read(),
         active = roster(s);
       const matches = active.filter((r) =>
-        seat ? r.name === seat : !brief || routing[r.name]?.test(brief),
+        seat ? r.name === seat : full || !brief || routing[r.name]?.test(brief),
       );
       return {
         chair: chairFor(s),
@@ -114,10 +154,15 @@ export const tools: Record<string, Tool> = {
         advisoryReadTools: Object.fromEntries(
           active.map((r) => [r.name, s.capabilities?.[r.name] ?? defaults[r.name] ?? []]),
         ),
-        recommended:
-          matches.length || seat
+        scope: full ? "full" : "focused",
+        project: project(brief, stage, purpose),
+        recommended: assignments(
+          (matches.length || seat
             ? matches
-            : active.filter((r) => ["Product", "Operations"].includes(r.name)),
+            : active.filter((r) => ["Product", "Operations"].includes(r.name))
+          ).map((r) => r.name),
+          full,
+        ),
         policies: operations(s)
           .notes.filter(
             (n) =>
@@ -153,6 +198,7 @@ export const tools: Record<string, Tool> = {
     description: "Schedule one bounded local meeting within 24 hours. Reuse key for idempotency.",
     fields: {
       key: "Unique client key",
+      ...projectFields,
       brief: "Decision question",
       mode: "simulation, independent, debate or adversarial",
       seats: "Comma-separated seats",
@@ -168,7 +214,7 @@ export const tools: Record<string, Tool> = {
         if (!f.key || seats.length > policy(s).seats) throw Error("Check seats and key");
         return enqueue(s, {
           key: `local:${f.key}`,
-          topic: f.brief ?? "",
+          topic: projectTopic(f),
           mode: f.mode ?? "",
           seats,
           kind: "meeting",
@@ -183,15 +229,16 @@ export const tools: Record<string, Tool> = {
     description:
       "Convene separate local model calls with sealed opinions, or explicit scripted simulation. Hosted meetings require director review.",
     fields: {
+      ...projectFields,
       brief: "Decision to assess",
       mode: "independent, adversarial, debate or simulation",
       seats: "Comma-separated exact active names (two or more)",
     },
     required: ["brief", "mode"],
-    async run({ brief, mode, seats }) {
+    async run({ brief, mode, seats, stage, purpose }) {
       if (!brief || brief.length > 1800 || !mode) throw Error("Invalid brief");
       await convene(
-        brief,
+        projectTopic({ brief, ...(stage ? { stage } : {}), ...(purpose ? { purpose } : {}) }),
         mode,
         false,
         undefined,
@@ -238,6 +285,8 @@ export const tools: Record<string, Tool> = {
       hosted: "on or off",
       externalResearch: "on or off",
       cap: "Maximum assignment cents",
+      ...projectFields,
+      signals: "github for opt-in public metadata and aggregate traffic via Tickit",
       repos: "Comma-separated registered Git aliases",
       op: "investigation, reconcile, policy, halt, resume, cancel, objective, manage, finance, settings, research, hosted, pause, outcome, approve, execute, reject, revoke, suspend or terminate",
       id: "Meeting, investigation, job or request ID",
@@ -261,7 +310,8 @@ export const tools: Record<string, Tool> = {
       request: "Settlement ID",
       owner: "Budget owner",
       preferences: "Organization preferences",
-      schedule: "off, daily, weekly or once for investigations",
+      schedule:
+        "off, daily, weekly, monthly or quarterly. Investigations also support once and event",
       query: "Public literature query",
       draft: "Private research brief",
       brief: "Hosted meeting or investigation brief",

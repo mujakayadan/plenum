@@ -193,3 +193,139 @@ it("binds seats to active operators and stops after a policy change", async () =
   expect(events).toContain("verified");
   expect(events).not.toContain("confidential note");
 });
+
+import { calendar, project } from "./initiative.ts";
+import { defaultSeats, names } from "./roles.ts";
+import { tools } from "./tools.ts";
+
+it("routes broad requests across every active department and keeps issue reviews focused", async () => {
+  const route = tools.plenum_cabinet?.run;
+  if (!route) throw Error("Missing cabinet");
+  for (const brief of ["Build a new game", "Investigate two repositories", "Improve our app"]) {
+    const review = (await route({ brief, purpose: "open-source,public-benefit" })) as {
+      recommended: { name: string; coverage: string[]; inquiry: string }[];
+    };
+    expect(review.recommended.map((r) => r.name)).toEqual(defaultSeats);
+    expect(review.recommended.flatMap((r) => [r.name, ...r.coverage]).sort()).toEqual(
+      [...names].sort(),
+    );
+    expect(review.recommended.find((r) => r.name === "Marketing")?.inquiry).toContain("LinkedIn");
+  }
+  expect(await route({ brief: "Investigate an MCP timeout" })).toMatchObject({
+    scope: "focused",
+    recommended: [{ name: "Engineering", coverage: [] }],
+  });
+  expect(() => project("test", "analyze", "unknown")).toThrow();
+  expect(calendar("monthly", new Date("2027-02-01T09:00:00Z"))).toBe(true);
+  expect(calendar("quarterly", new Date("2027-02-01T09:00:00Z"))).toBe(false);
+  expect(calendar("quarterly", new Date("2027-04-01T09:00:00Z"))).toBe(true);
+});
+
+it("queues only approved event types once per plan and day", async () => {
+  const event = { action: "event", event: "feedback", id: "none" };
+  await expect(investigate.run(event)).rejects.toThrow("approved");
+  await decide("event");
+  const s = await read();
+  event.id = s.plan?.id ?? "";
+  expect(duePlan(s, Date.now())).toBe(false);
+  await expect(investigate.run({ ...event, event: "other" })).rejects.toThrow();
+  expect(await investigate.run(event)).toEqual(await investigate.run(event));
+  expect((await read()).runtime?.jobs).toHaveLength(1);
+  await decide("off");
+  await expect(investigate.run(event)).rejects.toThrow("approved");
+});
+
+it("keeps zero distinct from unavailable traffic and blocks denied or changed origins", async () => {
+  await git("remote", "add", "origin", "https://github.com/example/project.git");
+  vi.stubEnv("OPS_MCP_TOKEN", randomUUID());
+  const api = vi.fn(async (_url: string, init: RequestInit) => {
+    const { id, params } = JSON.parse(String(init.body));
+    const path = params.arguments.path;
+    if (path.endsWith("/views")) return new Response(null, { status: 403 });
+    const payload = path.endsWith("/clones")
+      ? { count: 19, uniques: 10, clones: [] }
+      : {
+          full_name: "example/project",
+          visibility: "public",
+          stargazers_count: 0,
+          forks_count: 0,
+          topics: [],
+          homepage: null,
+        };
+    return Response.json({
+      id,
+      jsonrpc: "2.0",
+      result: { content: [{ type: "text", text: JSON.stringify(payload) }] },
+    });
+  });
+  vi.stubGlobal("fetch", api);
+  const scan = { action: "scan", repos: "first", signals: "github" };
+  expect(await investigate.run(scan)).toMatchObject([
+    {
+      stars: 0,
+      topics: 0,
+      homepage: false,
+      views: null,
+      clones: { unique: 10 },
+      opportunities: expect.arrayContaining([expect.stringContaining("LinkedIn")]),
+    },
+  ]);
+  expect(api).toHaveBeenCalledTimes(3);
+  const { id } = await request({
+    ...spec,
+    op: "investigation",
+    signals: "github",
+    schedule: "once",
+  });
+  await git("remote", "set-url", "origin", "https://github.com/example/changed.git");
+  await expect(confirm(id, digest(await preview(id)), key)).rejects.toThrow();
+  await edit((s) => {
+    policy(s).externalResearch = false;
+  });
+  await expect(investigate.run(scan)).rejects.toThrow("denied");
+  expect(api).toHaveBeenCalledTimes(3);
+});
+
+it("carries purpose and all active charters through independent collection and follow-up", async () => {
+  vi.stubEnv("EVP_MODEL", "fixture");
+  vi.stubEnv("EVP_ADAPTER", "ollama");
+  const prompts = new Set<string>();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init: RequestInit) => {
+      const msgs = JSON.parse(String(init.body)).messages;
+      const input = JSON.parse(msgs[1].content);
+      if (input.history) {
+        expect(input.project.purposes).toEqual(["open-source"]);
+        expect(input.positions).toBeUndefined();
+        prompts.add(msgs[0].content);
+      }
+      const answer = input.history
+        ? JSON.stringify(
+            input.history.length === 1
+              ? { action: "read", repo: "first", path: "README.md" }
+              : { action: "submit", text: "Test onboarding [first:README.md:1]" },
+          )
+        : input.challenge
+          ? "Review adoption"
+          : "Challenge";
+      return Response.json({ message: { content: answer } });
+    }),
+  );
+  const fields = { repos: "first", brief: "Improve our app", purpose: "open-source" };
+  const { id } = await request({ ...fields, op: "investigation", schedule: "once" });
+  await confirm(id, digest(await preview(id)), key);
+  await tick("worker");
+  expect(prompts.size).toBe(defaultSeats.length);
+  expect([...prompts].some((p) => p.includes("EVP Marketing") && p.includes("LinkedIn"))).toBe(
+    true,
+  );
+  const minutes = office(await read()).meetings[0];
+  expect(minutes?.positions).toHaveLength(defaultSeats.length);
+  expect(await tools.plenum_status?.run({ seat: "Marketing" })).toMatchObject([
+    { decision: "Review adoption" },
+  ]);
+  expect(await investigate.run({ ...fields, action: "open" })).toMatchObject({
+    project: { full: true, previous: { summary: "Review adoption" } },
+  });
+}, 30000);

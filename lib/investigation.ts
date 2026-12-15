@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { inspect, pin, type Reference, type Source, scope } from "./evidence.ts";
+import { assignments, type ProjectReview, project, projectFields } from "./initiative.ts";
 import { digest, edit, type Ledger, log, read } from "./ledger.ts";
 import { office, type Position, type Usage } from "./meet.ts";
 import { guard, policy } from "./policy.ts";
-import { available, roles } from "./roles.ts";
+import { available, roles, roster } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
 import { actor } from "./store.ts";
+import { origins, visibility } from "./visibility.ts";
 
 type Dossier = {
   operator?: string;
@@ -15,6 +17,7 @@ type Dossier = {
   report?: Position;
 };
 export type Investigation = {
+  project: ProjectReview;
   id: string;
   brief: string;
   sources: Source[];
@@ -76,13 +79,47 @@ export async function open(
   seats: string[],
   job?: { id: string; binding: string },
   operators?: string[],
+  options: {
+    stage?: string | undefined;
+    purpose?: string | undefined;
+    signals?: string | undefined;
+    approvedOrigins?: string | undefined;
+  } = {},
 ) {
   if (!brief.trim() || brief.length > 1800) throw Error("Supply a brief");
-  check(await read(), seats);
+  if (!job && !operators && actor.getStore()?.startsWith("operator:"))
+    throw Error("Supply registered operators for each seat");
+  const initial = await read();
+  check(initial, seats);
+  const version = policy(initial).version;
+  const goals = project(brief, options.stage, options.purpose);
   const sources = await pin(repos);
   if (job && job.binding !== scope(sources)) throw Error("Approved repository mapping changed");
+  const slugs = await origins(sources, options.signals);
+  if (job && slugs.join(",") !== (options.approvedOrigins ?? ""))
+    throw Error("GitHub origin changed");
+  const metrics = await visibility(initial, sources, slugs);
   return edit((s) => {
     check(s, seats);
+    if (policy(s).version !== version) throw Error("Policy changed");
+    const full = seats.length === roster(s).length;
+    const past = office(s).meetings.find(
+      (m) => m.status === "complete" && m.sources && scope(m.sources) === scope(sources),
+    );
+    const review: ProjectReview = {
+      ...goals,
+      full,
+      visibility: metrics,
+      ...(past
+        ? {
+            previous: {
+              id: past.id,
+              summary: past.summary.slice(0, 1200),
+              ...(past.outcome ? { outcome: past.outcome.slice(0, 400) } : {}),
+            },
+          }
+        : {}),
+    };
     s.investigations ??= [];
     if (
       s.investigations.filter(
@@ -102,9 +139,9 @@ export async function open(
         ))
     )
       throw Error("Assign a distinct active operator to each seat");
-    if (!job && !operators && actor.getStore()?.startsWith("operator:"))
-      throw Error("Supply registered operators for each seat");
+
     const record: Investigation = {
+      project: review,
       version: policy(s).version,
       id: randomUUID(),
       brief,
@@ -127,7 +164,8 @@ export async function open(
       id: record.id,
       brief,
       sources,
-      assignments: seats.map((n) => roles.find((r) => r.name === n)),
+      project: review,
+      assignments: assignments(seats, full),
     };
   });
 }
@@ -253,6 +291,7 @@ export async function finish(id: string, review: string, summary: string, job?: 
       review,
       summary,
       sources: record.sources,
+      project: record.project,
       ...(record.usage ? { usage: record.usage } : {}),
     });
     if (job) {
@@ -269,10 +308,13 @@ export const investigate: Tool = {
   description:
     "Open a scoped Git review. Give each seat its own context. List and read committed evidence, submit cited findings, reveal after quorum, then close with challenge and synthesis. No arbitrary paths or commands.",
   fields: {
-    action: "probe, open, list, read, submit, reveal or close",
+    ...projectFields,
+    signals: "github for read-only metadata and aggregate traffic via Tickit",
+    event: "release, feedback, incident or competitor for an approved event plan",
+    action: "probe, scan, event, open, list, read, submit, reveal or close",
     brief: "Decision question",
     repos: "Comma-separated registered Git aliases",
-    seats: "Comma-separated executive names",
+    seats: "Omit for all active executives. Specify names for a focused committee",
     operators: "Comma-separated enrolled operator IDs in seat order",
     id: "Investigation ID",
     seat: "Assigned executive",
@@ -291,6 +333,41 @@ export const investigate: Tool = {
       seat = f.seat ?? "";
     try {
       switch (f.action) {
+        case "event": {
+          const { enqueue } = await import("./runtime.ts");
+          const event = f.event ?? "";
+          if (!["release", "feedback", "incident", "competitor"].includes(event))
+            throw Error("Choose an event");
+          return edit((s) => {
+            guard(s, "queue");
+            const plan = s.plan;
+            if (plan?.schedule !== "event" || plan.id !== id || plan.version !== policy(s).version)
+              throw Error("No matching approved event plan");
+            const key = `event:${id}:${event}:${new Date().toISOString().slice(0, 10)}`;
+            const job = enqueue(s, {
+              key,
+              topic: plan.brief,
+              kind: "investigation",
+              plan: { ...plan, event },
+              seats: plan.seats,
+              mode: "independent",
+            });
+            return { id: job.id, state: job.state };
+          });
+        }
+        case "scan": {
+          const state = await read();
+          guard(state, "research");
+          if (f.signals !== "github") throw Error("Specify signals=github");
+          const sources = await pin(f.repos ?? "");
+          const data = await visibility(state, sources, await origins(sources, f.signals));
+          await edit((s) => {
+            guard(s, "research");
+            if (policy(s).version !== policy(state).version) throw Error("Policy changed");
+            log(s, `Visibility scan · ${sources.map((t) => t.name).join(",")} · ${digest(data)}`);
+          });
+          return data;
+        }
         case "probe": {
           guard(await read(), "meet");
           const sources = await pin(f.repos ?? "");
@@ -313,9 +390,15 @@ export const investigate: Tool = {
           return await open(
             f.brief ?? "",
             f.repos ?? "",
-            seatsFor(f.seats ?? ""),
+            seatsFor(
+              f.seats ??
+                roster(await read())
+                  .map((r) => r.name)
+                  .join(","),
+            ),
             undefined,
             f.operators?.split(",").map((id) => id.trim()),
+            f,
           );
         case "list":
           return evidence(id, seat, { ...f, path: "" });
@@ -332,7 +415,7 @@ export const investigate: Tool = {
           throw Error("Unknown investigation operation");
       }
     } catch (error) {
-      if (["submit", "reveal", "close", "probe", "open"].includes(f.action ?? ""))
+      if (["submit", "reveal", "close", "probe", "scan", "open", "event"].includes(f.action ?? ""))
         await edit((s) => log(s, `Investigation stopped · ${f.action} · ${digest([id, seat])}`));
       throw error;
     }

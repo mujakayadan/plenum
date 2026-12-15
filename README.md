@@ -2,6 +2,18 @@
 
 Executive Virtual Personas for your coding harness. The organization is independent of a project. Product, Engineering, Operations, Sales, Marketing, Finance, HR, Legal, Security and R&D start active. Customer Success, Creative, Intelligence, Infrastructure and Strategy are available by appointment.
 
+## Executive initiative
+
+Start with the original project question. A broad brief brings in every active department. A focused committee can handle a specific issue. Additional questions from inactive specialties are labeled under the active executive covering them.
+
+```sh
+pnpm run evp cabinet stage=build purpose=public-benefit,personal "brief=Build an accessible study app"
+pnpm run evp cabinet scope=focused "brief=Investigate a runtime timeout"
+pnpm run evp status seat=Marketing
+```
+
+Use the [project review workflow](docs/runbook.md#project-reviews) for evidence, read-only GitHub visibility checks and scheduled reviews. A cabinet response is a plan. Independent opinions require separate calls.
+
 ## Install
 
 Use Node 24+ and pnpm 11.20.0. From this checkout run the following commands. The one-time initialization stores a salted verifier for the active organization. Use a random director key and keep it in a password manager.
@@ -24,11 +36,11 @@ The MCP server runs independently of the dashboard. Register node with the absol
 
 | Tool | Purpose |
 | --- | --- |
-| plenum_cabinet | Route a brief to active charters and suggested Tickit read tools |
+| plenum_cabinet | Plan a full or focused review with project goals, coverage and suggested read tools |
 | plenum_status | Inspect meeting, performance, review and assignment records |
 | plenum_report | Attribute an authorized contribution to a seat in the Observatory |
 | plenum_queue | Submit an idempotent local meeting with a priority, start time and retry limit |
-| plenum_investigate | Probe Git access, open a pinned review, list and read evidence, seal cited positions and close after challenge |
+| plenum_investigate | Probe Git access, scan GitHub visibility, signal an approved event, open a pinned review, list and read evidence, seal cited positions and close after challenge |
 | plenum_meet | Run isolated local opinions or an explicit scripted simulation |
 | plenum_assign | Propose internal work with criteria, deadline, dependency and USD estimate |
 | plenum_review | Queue a human decision without sending a key through MCP |

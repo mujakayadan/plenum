@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { escalations, scorecard } from "./board.ts";
 import { report } from "./finance.ts";
+import { assignments, calendar, initiative } from "./initiative.ts";
 import { edit, type Ledger, log, read } from "./ledger.ts";
 import { chairFor, contextFor } from "./operations.ts";
 import { guard, policy } from "./policy.ts";
@@ -16,6 +17,7 @@ export type Usage = {
   output?: number;
 };
 export type Meeting = {
+  project?: import("./initiative.ts").ProjectReview;
   sources?: import("./evidence.ts").Source[];
   usage?: Usage[];
   id: string;
@@ -107,8 +109,12 @@ export async function deliberate(
   active: () => Promise<boolean>,
   seats: readonly string[] = defaultSeats,
   chairName = "Operations",
+  full = seats === defaultSeats,
 ) {
-  const participants = roles.filter((r) => seats.includes(r.name));
+  const participants = assignments(
+    roles.filter((r) => seats.includes(r.name)).map((r) => r.name),
+    full,
+  );
   const responses: PromiseSettledResult<Position>[] = [];
   for (let offset = 0; offset < participants.length; offset += 4) {
     responses.push(
@@ -119,6 +125,8 @@ export async function deliberate(
             r.name +
             ". " +
             r.mandate +
+            " " +
+            r.inquiry +
             ("workflow" in r ? ` ${r.workflow}` : "") +
             " Optimize " +
             r.metric +
@@ -182,7 +190,7 @@ export async function deliberate(
   }
   const chair = await ask(
     "Chair",
-    `You are the ${chairName} meeting chair, in a fresh context. Give every position equal weight, including objections to your own department. Flag conflicts for director resolution. Synthesize the independent findings. Name minority opinions, unresolved risks, alternative, next owner, deadline, approvals and reconsideration conditions. You cannot authorize action.`,
+    `You are the ${chairName} meeting chair, in a fresh context. Give every position equal weight, including objections to your own department. Flag conflicts for director resolution. Synthesize the independent findings. Name minority opinions, unresolved risks, alternative, next owner, deadline, approvals and reconsideration conditions. Rank cross-department opportunities, identify dependencies and separate director decisions. ${initiative} You cannot authorize action.`,
     JSON.stringify({ brief, positions, review, ...(replies.length ? { replies } : {}) }),
   );
   return {
@@ -196,9 +204,8 @@ export function due(c: Cabinet, date: Date) {
   return (
     c.schedule !== "off" &&
     c.lastDay !== date.toISOString().slice(0, 10) &&
-    date.getUTCHours() >= 9 &&
-    (c.schedule === "daily" || date.getUTCDay() === 1) &&
-    c.lastRevision !== c.revision
+    calendar(c.schedule, date) &&
+    (["monthly", "quarterly"].includes(c.schedule) || c.lastRevision !== c.revision)
   );
 }
 export async function convene(
@@ -215,6 +222,7 @@ export async function convene(
   if (hostedConsent && (scheduled || mode === "simulation"))
     throw Error("Hosted approval only applies to manual model rounds");
   const seats = invited ?? roster(await read()).map((r) => r.name);
+  let full = false;
   let chair = "Neutral";
   const contexts = new Map<string, string>();
   if (
@@ -235,6 +243,7 @@ export async function convene(
     }
     if (scheduled && !jobId && !due(c, new Date())) return;
     if (seats.some((name) => !available(s, name))) throw Error("Inactive department");
+    full = seats.length === roster(s).length;
     chair = chairFor(s);
     for (const name of seats) contexts.set(name, contextFor(s, name));
     const common = contextFor(s, "Organization");
@@ -358,6 +367,7 @@ export async function convene(
       async () => office(await read()).meetings.find((m) => m.id === id)?.status === "collecting",
       seats,
       chair,
+      full,
     );
     await edit((s) => {
       const c = office(s),

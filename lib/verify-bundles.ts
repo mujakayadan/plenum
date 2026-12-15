@@ -53,6 +53,19 @@ try {
       assert.ok(res.result && !res.result.isError, `${host} failed ${action}`);
       return JSON.parse(res.result.content[0].text);
     }
+    const plan = rpc("open", {
+      repos: "pilot",
+      brief: "Improve a free app",
+      stage: "improve",
+      purpose: "open-source",
+    });
+    assert.ok(plan.project.full);
+    assert.ok(
+      plan.assignments.some(
+        (a: { name: string; inquiry: string }) =>
+          a.name === "Marketing" && a.inquiry.includes("LinkedIn"),
+      ),
+    );
     if (!id)
       id = rpc("open", {
         repos: "pilot",

@@ -70,7 +70,8 @@ export async function transaction<T>(
         const version = conn.prepare("PRAGMA user_version").get()?.user_version;
         if (version === 0) {
           await migrate(run);
-          conn.exec("PRAGMA user_version=1");
+          // A rejected first mutation must leave a readable empty workspace.
+          conn.exec("PRAGMA user_version=1; COMMIT; BEGIN IMMEDIATE");
         } else if (version !== 1) throw Error("Unsupported database version");
       } else conn.exec("BEGIN");
       const result = await fn(run);

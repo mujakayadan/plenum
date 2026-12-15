@@ -21,10 +21,10 @@ Use pnpm run evp review followed by the fields below. Confirm from a separate in
 | Expense | op=finance operation=expense owner, agent, reference and amount or request ID, reference and amount |
 | Void | op=finance operation=void reference |
 | Meeting | op=hosted mode=adversarial seats=Product,Engineering brief |
-| Schedule | op=settings schedule=off, daily or weekly and preferences |
+| Schedule | op=settings schedule=off, daily, weekly, monthly or quarterly and preferences |
 | Pause / outcome | op=pause id or op=outcome id result |
 | R&D | op=research query and draft |
-| Investigation | op=investigation schedule=once, daily or weekly with repos, seats and brief. Use schedule=off to cancel the plan |
+| Investigation | op=investigation schedule=once, daily, weekly, monthly, quarterly or event with repos, brief and optional seats. Use schedule=off to cancel the plan |
 | Emergency controls | op=halt or resume, op=cancel id=JOB_ID |
 | Reconciliation | op=reconcile id=INTERRUPTED_ID evidence="Verified outcome" |
 | Policy | op=policy action=limits cap=2500 seats=10 shadow=off dual=off hosted=off externalResearch=off |
@@ -35,7 +35,7 @@ Use pnpm run evp review followed by the fields below. Confirm from a separate in
 | Succession | op=objective action=transfer id=OBJECTIVE_ID owner=Operations |
 | Assignment | op=approve, execute, reject, revoke, suspend or terminate with id and digest |
 
-Amounts are decimal USD. Positive assignments require monthly organization and department caps. Scheduled meetings use local inference only after 09:00 UTC daily or Mondays when records change. EVP_MODEL selects the loopback model (EVP_ADAPTER=ollama or openai) on port EVP_INFERENCE_PORT (11434 by default). Per-seat overrides use EVP_MODEL_ followed by uppercase department names with spaces replaced by underscores and RD for R&D. Configure the CLI, worker and MCP environments consistently.
+Amounts are decimal USD. Positive assignments require monthly organization and department caps. Scheduled meetings use local inference at or after 09:00 UTC daily or on Mondays when records change. Monthly and quarterly reviews run on the first UTC day of their period even without changes. EVP_MODEL selects the loopback model (EVP_ADAPTER=ollama or openai) on port EVP_INFERENCE_PORT (11434 by default). Per-seat overrides use EVP_MODEL_ followed by uppercase department names with spaces replaced by underscores and RD for R&D. Configure the CLI, worker and MCP environments consistently.
 
 Hosted meetings disclose briefs, applicable notes, preferences, financial totals and responses to Codex. Research uses the Tickit research hub and OPS_MCP_TOKEN, disclosing the query to external indexes. Neither operation runs without a separate director decision. EVP_PORTFOLIO accepts comma-separated organization slugs for read-only totals.
 
@@ -45,6 +45,21 @@ Hosted meetings disclose briefs, applicable notes, preferences, financial totals
 Use `pnpm run evp queue key=planning mode=simulation seats=Product,Finance "brief=Plan the pilot"`. Keys identify a job for its lifetime. Optional priority ranges from 0 to 9, maxAttempts from 1 to 3, and runAt accepts an ISO timestamp within 24 hours. Default priority is 5 and the default is one attempt. Queue capacity is 100 waiting or running jobs. Scheduled meetings use two attempts. A failed local meeting can retry after 30 seconds per attempt. A lost 90-second lease requires reconciliation when completion cannot be established. An interrupted draft never retries automatically. Halt cancels running jobs, pauses collecting meetings and holds queued work. Already transmitted requests may finish. Review outstanding jobs before resuming.
 
 Use independent for sealed assessments, adversarial for an additional challenge and debate for an additional isolated reply from each seat. Simulation uses scripted examples. All invited seats must respond. Hosted rounds support independent and adversarial. A report can include due=YYYY-MM-DD. Use parent=REPORT_ID to reply to its sender or escalate to Board. Replies acknowledge their parent. Overdue reports appear on Runtime and in scheduled briefs. Reports are harness attributions. A source and expiration on a memory note affect what is included in model context. Expired notes remain in history.
+
+## Project reviews
+
+Use `cabinet scope=full` for a build, analysis or improvement. Use `scope=focused` for keyword routing or specify one seat. Full reviews add questions from unstaffed specialties to active executives. An active roster above the policy limit requires a director decision. Never silently drop participants. Set stage to build, analyze or improve. Combine known purpose values with commas from open-source, public-benefit, commercial, internal, personal, creative and research. Leave uncertain purposes unspecified.
+
+```sh
+pnpm run evp meet mode=adversarial stage=build purpose=internal "brief=Build an accessible scheduling app"
+pnpm run evp investigate action=scan repos=service signals=github
+pnpm run evp investigate action=open repos=service stage=improve purpose=open-source signals=github "brief=Improve discovery and first use"
+pnpm run evp status seat=Marketing
+```
+
+Meet and queue use local inference or explicit simulation. A build can start with a brief alone. Supply project goals, the assigned inquiry and dated evidence to each isolated participant. Compare opportunities against prior outcomes. Each seat can recommend no action. Keep drafts private until director approval. The seat backlog lists up to 30 completed nonsimulated meetings involving the seat without a recorded meeting outcome. Use op=outcome to record the director's result.
+
+With explicit authorization, signals=github reads the registered roots' plain GitHub origin names using the local Tickit hub and OPS_MCP_TOKEN. Plenum calls github_api_get for repository metadata and, only for public results, aggregate views and clones. No source files or model prompts are sent. Missing data stays unknown. Consider automation before interpreting traffic. A scan records a digest. Opening a case retains the dated evidence in the review. Use the Runtime page to inspect opportunities. Omit signals for Git-only work. A scheduled plan pins the approved origin names and requires external research permission.
 
 ## Repository investigations
 
@@ -56,7 +71,7 @@ In the organization directory create a private `repositories.json` mapping short
 
 All authorized operators in this organization can read eligible committed files through the configured aliases. Register only repositories approved for those readers and the chosen model. Keep the configuration consistent across processes. The broker lists regular, committed source and documentation blobs up to 256 KiB from a pinned HEAD. It filters paths, skips symlinks, submodules and selected sensitive files, and masks common credential lines. Filtering cannot guarantee secret-free content. The working tree, untracked files, shell commands and remote tool calls are outside the interface. Repository content is untrusted evidence.
 
-Use `plenum_investigate` or `pnpm run evp investigate`. All fields are strings. Run action=probe repos=service,client from each participant to verify the current mappings and read a sample committed blob per repository. An empty eligible manifest stops the probe. Use action=open with repos, seats and brief. Supply the returned ID to each independently authorized seat. For registered operators, include operators=ID1,ID2 with a distinct active operator ID per seat in order. Each seat must read and submit with its assigned identity. Policy changes invalidate open cases. Supervised local sessions without bindings trust harness attribution. Distinct identities alone cannot prove independent model contexts. Each Git attempt logs a request identifier and input digest with its outcome. Only transient Git errors allow one retry after another scope and policy check. Use the same organization on every client. Local investigations expire after one hour.
+Use `plenum_investigate` or `pnpm run evp investigate`. All fields are strings. Run action=probe repos=service,client from each participant to verify the current mappings and read a sample committed blob per repository. An empty eligible manifest stops the probe. Use action=open with repos and brief. Omit seats for the active roster or specify a focused committee. Supply the returned ID to each independently authorized seat. For registered operators, include operators=ID1,ID2 with a distinct active operator ID per seat in order. Each seat must read and submit with its assigned identity. Policy changes invalidate open cases. Supervised local sessions without bindings trust harness attribution. Distinct identities alone cannot prove independent model contexts. Each Git attempt logs a request identifier and input digest with its outcome. Only transient Git errors allow one retry after another scope and policy check. Use the same organization on every client. Local investigations expire after one hour.
 
 ```sh
 pnpm run evp investigate action=list id=ID seat=Product repo=service filter=README offset=0
@@ -74,7 +89,7 @@ Each seat gets 32 evidence calls across at most four repositories. Lists return 
 
 Use `pnpm run evp review op=investigation schedule=weekly repos=service,client seats=Product,Engineering "brief=Review the current release"` and inspect the returned director review. One plan is active per organization. Approval covers future HEAD snapshots under those registered roots. A replacement or schedule=off cancels unfinished jobs from the plan. A policy change requires renewed approval. A changed repository mapping fails closed. Restore clears plans. A halt suspends dispatch.
 
-Start `pnpm run worker` with EVP_MODEL, EVP_ADAPTER and EVP_INFERENCE_PORT set for an authorized loopback server. The worker uses local inference only. Configure all seats, Challenger and Chair through a common default or overrides. The once schedule runs on the next worker tick. Daily runs after 09:00 UTC, weekly on Mondays after 09:00 UTC, including days without new minutes. A missed calendar day is skipped. A failed run stays failed until the next scheduled window or a newly approved run. Model calls are limited to ten turns per seat, three simultaneous seats and two final calls for the challenge and synthesis. The model requests scoped list or read operations through JSON. Invalid output, missing citations or incomplete quorum prevent completion. Runtime lists evidence calls and sealed counts. Completed minutes include commit IDs. The process needs no dashboard or interactive session.
+Start `pnpm run worker` with EVP_MODEL, EVP_ADAPTER and EVP_INFERENCE_PORT set for an authorized loopback server. The worker uses local inference only. Configure all seats, Challenger and Chair through a common default or overrides. The once schedule runs on the next worker tick. Daily runs after 09:00 UTC, weekly on Mondays after 09:00 UTC, including days without new minutes. Monthly runs on the first day and quarterly on January, April, July and October 1 at or after 09:00 UTC. With schedule=event an authorized harness signals an observed event using `pnpm run evp investigate action=event id=PLAN_ID event=release`. Read investigationSchedule.id from status. Accepted events are release, feedback, incident and competitor, deduplicated per plan, event type and UTC day. The worker does not subscribe to external feeds. A missed calendar day is skipped. A failed run stays failed until the next scheduled window or a newly approved run. Model calls are limited to ten turns per seat, three simultaneous seats and two final calls for the challenge and synthesis. The model requests scoped list or read operations through JSON. Invalid output, missing citations or incomplete quorum prevent completion. Runtime lists evidence calls and sealed counts. Completed minutes include commit IDs. The process needs no dashboard or interactive session.
 
 ## Access and policy
 

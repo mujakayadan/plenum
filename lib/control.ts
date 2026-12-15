@@ -133,7 +133,12 @@ async function confirmAsOwner(id: string, expected: string, key: string, decline
 async function apply(f: FormData, key: string, version: number) {
   const op = field(f, "op");
   if (op === "investigation" && f.get("schedule") !== "off") {
-    const live = await reviewPlan({ repos: field(f, "repos") });
+    const live = await reviewPlan({
+      repos: field(f, "repos"),
+      signals: String(f.get("signals") ?? ""),
+    });
+    if (live.approvedOrigins !== String(f.get("approvedOrigins") ?? ""))
+      throw Error("GitHub origin changed");
     if (live.binding !== field(f, "binding")) throw Error("Repository scope changed");
   }
   if (op === "execute") return dispatch(field(f, "id"), field(f, "digest"), key);
@@ -223,7 +228,7 @@ async function apply(f: FormData, key: string, version: number) {
     if (op === "finance") postEntry(s, f);
     else if (op === "settings") {
       const schedule = field(f, "schedule");
-      if (!["off", "daily", "weekly"].includes(schedule)) throw Error();
+      if (!["off", "daily", "weekly", "monthly", "quarterly"].includes(schedule)) throw Error();
       c.schedule = schedule;
       c.preferences = String(f.get("preferences") ?? "").slice(0, 1500);
       log(s, "Updated organization settings");

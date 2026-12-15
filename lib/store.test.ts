@@ -20,6 +20,16 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   await rm(dir, { recursive: true, force: true });
 });
+it("leaves a readable empty database after rejecting the first mutation", async () => {
+  await expect(
+    edit((s) => {
+      log(s, "uncommitted");
+      throw Error("denied");
+    }),
+  ).rejects.toThrow("denied");
+  expect((await read()).events).toHaveLength(0);
+  expect((await integrity(root(), org())).revision).toBe(0);
+});
 async function exercise() {
   const name = org();
   await mkdir(root());

@@ -44,6 +44,38 @@ export default async function Runtime() {
                     : i.stage}{" "}
                   · {i.seats.filter((r) => r.report).length}/{i.seats.length} sealed
                 </p>
+                {i.project && (
+                  <details>
+                    <summary>
+                      {i.project.stage} · {i.project.full ? "Full cabinet" : "Committee"} ·{" "}
+                      {i.project.purposes.join(", ") || "Purpose to verify"}
+                    </summary>
+                    <p>{i.project.success.join(" · ")}</p>
+                    {!i.project.visibility.length && <p>GitHub visibility was not requested.</p>}
+                    {i.project.visibility.map((v) => (
+                      <div key={v.repo}>
+                        <strong>{v.repo}</strong> · {v.observed}
+                        {"stars" in v ? (
+                          <>
+                            <p>
+                              Stars {v.stars ?? "unknown"} · Forks {v.forks ?? "unknown"} · Topics{" "}
+                              {v.topics ?? "unknown"} · Unique visitors{" "}
+                              {v.views?.unique ?? "unknown"}
+                            </p>
+                            {v.opportunities.map((o) => (
+                              <p key={o}>{o}</p>
+                            ))}
+                          </>
+                        ) : (
+                          <p>{v.status}</p>
+                        )}
+                      </div>
+                    ))}
+                    {i.project.previous && (
+                      <p>Previous outcome · {i.project.previous.outcome ?? "Awaiting review"}</p>
+                    )}
+                  </details>
+                )}
                 {i.sources.map((src) => (
                   <p key={src.name}>
                     {src.name} · <code>{src.commit.slice(0, 12)}</code>

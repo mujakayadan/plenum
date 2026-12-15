@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { transaction } from "./database.ts";
 import { complete, prepare } from "./dispatch.ts";
+import { agenda } from "./initiative.ts";
 import { duePlan, investigateJob, type Plan } from "./inquiry-worker.ts";
 import { edit, type Ledger, log, org, read, root } from "./ledger.ts";
 import { convene, due, type Meeting, office } from "./meet.ts";
@@ -249,8 +250,7 @@ export function schedule(s: Ledger, now: number) {
       {
         key: `daily:${day}`,
         kind: "scheduled",
-        topic:
-          "Review commitments, changes, blockers and next steps with owners. Flag matters for the board.",
+        topic: `${agenda(c.schedule)} Review commitments, blockers and proactive opportunities with owners. Flag director decisions.`,
         mode: "independent",
         seats: roster(s).map((r) => r.name),
         priority: 8,

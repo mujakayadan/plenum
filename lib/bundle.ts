@@ -7,6 +7,8 @@ const folder = await mkdtemp(join(tmpdir(), "plenum-bundle-"));
 const runtime = [
   "inquiry-worker",
   "investigation",
+  "initiative",
+  "visibility",
   "evidence",
   "board",
   "runtime",
