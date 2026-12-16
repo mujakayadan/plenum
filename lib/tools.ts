@@ -11,6 +11,7 @@ import { guard, policy } from "./policy.ts";
 import { available, roster } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
 import { enqueue } from "./runtime.ts";
+import { proposals, recordTasks, taskFormat, taskList } from "./tasks.ts";
 
 function projectTopic(f: { brief?: string; stage?: string; purpose?: string }) {
   const brief = f.brief ?? "";
@@ -52,6 +53,25 @@ const routing: Record<string, RegExp> = {
 };
 export const tools: Record<string, Tool> = {
   plenum_investigate: investigate,
+  plenum_tasks: {
+    description:
+      "Read EVP tasks by priority, source and approval state. Request op=swarm for selected IDs.",
+    readOnly: true,
+    fields: {
+      seat: "Executive",
+      source: "Meeting or harness report ID",
+      state: "Optional status",
+      offset: "Zero-based page offset",
+    },
+    async run(f) {
+      const offset = Number(f.offset ?? 0);
+      if (!Number.isSafeInteger(offset) || offset < 0) throw Error("Invalid offset");
+      const items = taskList(await read(), f.seat, f.source).filter(
+        (t) => !f.state || t.state === f.state,
+      );
+      return { total: items.length, items: items.slice(offset, offset + 30) };
+    },
+  },
   plenum_status: {
     description:
       "Read executive activity, costs, work and director review IDs. Use detail for a specific meeting or request.",
@@ -178,6 +198,7 @@ export const tools: Record<string, Tool> = {
     description:
       "Record an authorized harness contribution in the Observatory. Reports are attributed by the harness, unverified and separate from sealed meeting positions. Never include secrets or private reasoning.",
     fields: {
+      tasks: `Optional JSON string for Board proposals. ${taskFormat}`,
       parent: "Reply to a report ID",
       due: "Reply due YYYY-MM-DD",
       from: "Active seat",
@@ -185,11 +206,23 @@ export const tools: Record<string, Tool> = {
       text: "Shareable finding or question",
     },
     required: ["from", "to", "text"],
-    async run({ from, to, text, parent, due }) {
+    async run({ from, to, text, parent, due, tasks }) {
       if (!from || !to || !text?.trim() || text.length > 2000) throw Error("Invalid report");
       return edit((s) => {
         const result = message(s, from, to, text, parent, due);
         office(s).revision++;
+        if (tasks) {
+          if (to !== "Board") throw Error("Send proposals to Board");
+          return {
+            ...result,
+            tasks: recordTasks(
+              s,
+              result.id,
+              [{ name: from, text, tasks: proposals(JSON.parse(tasks)) }],
+              "harness",
+            ),
+          };
+        }
         return result;
       });
     },
@@ -288,7 +321,9 @@ export const tools: Record<string, Tool> = {
       ...projectFields,
       signals: "github for opt-in public metadata and aggregate traffic via Tickit",
       repos: "Comma-separated registered Git aliases",
-      op: "investigation, reconcile, policy, halt, resume, cancel, objective, manage, finance, settings, research, hosted, pause, outcome, approve, execute, reject, revoke, suspend or terminate",
+      tasks: "Comma-separated task IDs for swarm",
+      executor: "local or codex for separate draft agents",
+      op: "swarm, investigation, reconcile, policy, halt, resume, cancel, objective, manage, finance, settings, research, hosted, pause, outcome, approve, execute, reject, revoke, suspend or terminate",
       id: "Meeting, investigation, job or request ID",
       digest: "Exact assignment digest",
       action:

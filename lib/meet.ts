@@ -7,7 +7,8 @@ import { chairFor, contextFor } from "./operations.ts";
 import { guard, policy } from "./policy.ts";
 import { available, defaultSeats, modelFor, roles, roster } from "./roles.ts";
 
-export type Position = { name: string; model: string; text: string };
+import { opinion, type Proposal, recordTasks, taskFormat } from "./tasks.ts";
+export type Position = { tasks?: Proposal[]; name: string; model: string; text: string };
 export type Usage = {
   id: string;
   seat: string;
@@ -132,12 +133,13 @@ export async function deliberate(
             r.metric +
             " while tracking " +
             r.counter +
-            ". Give your position, evidence, assumptions, prediction with horizon, dissent, next owner and review trigger.";
+            ". Give your position, evidence, assumptions, prediction with horizon, dissent, next owner and review trigger. Return only JSON with text and tasks. " +
+            taskFormat;
           return {
             name: r.name,
             ...(mode === "simulation"
               ? { model: "Scripted example", text: r.example }
-              : await ask(r.name, mandate, brief)),
+              : opinion(await ask(r.name, mandate, brief))),
           };
         }),
       )),
@@ -383,6 +385,7 @@ export async function convene(
       guard(s, hostedConsent ? "hosted" : "meet");
       if (seats.some((n) => !available(s, n))) throw Error("Roster changed");
       Object.assign(m, result, { status: "complete" });
+      if (mode !== "simulation") recordTasks(s, id, result.positions);
       if (!scheduled && mode !== "simulation") c.revision++;
       log(s, `Minutes recorded · ${id}`);
     });

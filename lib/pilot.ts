@@ -114,6 +114,7 @@ async function run() {
       assert.equal(outcome, expected);
       await call({
         action: "submit",
+        tasks: "[]",
         seat,
         id,
         text: `${outcome} [service:release.md:${n}] [client:release.md:${n}]`,
@@ -164,6 +165,7 @@ async function run() {
       for (const repo of repos) await call({ ...read, repo, id });
       await call({
         action: "submit",
+        tasks: "[]",
         seat: "Product",
         id,
         text: "ready [service:release.md:1] [client:release.md:1]",

@@ -98,7 +98,7 @@ GET /, /finance, /runtime and /operations display state. MCP stdio and the CLI h
 
 ## 10. Security
 
-A director enters the key into an interactive terminal after inspecting the requested operation. A salted verifier is stored per organization. Review IDs expire after 24 hours and can only be consumed once. Assignment grants bind the digest and require a separate activation. No MCP tool accepts the key or executes a director request. Optional reviewer endorsement signs the organization, policy version and review contents. Operator identities, database credentials, local processes and the host filesystem remain within a trusted administrative boundary. Restrict access to loopback and the operator account.
+A director enters the key into an interactive terminal after inspecting the requested operation. A salted verifier is stored per organization. Review IDs expire after 24 hours and can only be consumed once. Individual assignment grants bind the digest and require separate activation. A swarm review binds selected task IDs, source evidence, department, acceptance criteria, timing and executor. One director confirmation signs and consumes a distinct grant per internal draft atomically with job creation. Two leases bound parallel work. Each agent receives only its own draft brief. Hosted drafts require the Codex executor and hosted policy permission. Agents cannot publish or modify repositories. No MCP tool accepts the key or executes a director request. Optional reviewer endorsement signs the organization, policy version and review contents. Operator identities, database credentials, local processes and the host filesystem remain within a trusted administrative boundary. Restrict access to loopback and the operator account.
 
 ## 11. Observability
 

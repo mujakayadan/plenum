@@ -66,7 +66,12 @@ it("seals each opinion until every role has answered", async () => {
       expect(mandate).toContain("tracking");
       seen.push(name);
     }
-    return { model: "fixture", text: name };
+    return {
+      model: "fixture",
+      text: ["Chair", "Challenger"].includes(name)
+        ? name
+        : JSON.stringify({ text: name, tasks: [] }),
+    };
   };
   const result = await deliberate("adversarial", "common", ask, async () => true);
   expect(result.review).toBe("Challenger");
@@ -93,7 +98,7 @@ it("serializes writes, separates organizations and fails closed on a missing pos
     await expect(
       convene("brief", "independent", false, async (name) => {
         if (name === "Legal") throw Error();
-        return { model: "fixture", text: "okay" };
+        return { model: "fixture", text: JSON.stringify({ text: "okay", tasks: [] }) };
       }),
     ).rejects.toThrow();
     expect(office(await read()).meetings[0]).toMatchObject({
@@ -111,7 +116,7 @@ it("reveals only invited seats and skips the chair after a pause", async () => {
   const calls: string[] = [];
   const ask: Ask = async (name) => {
     calls.push(name);
-    return { model: "local", text: name };
+    return { model: "local", text: JSON.stringify({ text: name, tasks: [] }) };
   };
   await expect(
     deliberate("independent", "test", ask, async () => false, ["HR", "Sales"]),

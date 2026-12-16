@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { codexAsk } from "./codex.ts";
 import { authorize, execute } from "./gate.ts";
 import type { Ledger } from "./ledger.ts";
 import { edit, log } from "./ledger.ts";
 import { infer, office } from "./meet.ts";
 import { enforce } from "./operations.ts";
-import { guard } from "./policy.ts";
+import { guard, policy } from "./policy.ts";
 import { modelFor, roles } from "./roles.ts";
 import { enqueue, type Job, runNext } from "./runtime.ts";
 export function providerFor(name: string) {
@@ -14,29 +15,41 @@ export function providerFor(name: string) {
     ? `Local draft · ${process.env.EVP_ADAPTER ?? "ollama"} · ${model} · port ${process.env.EVP_INFERENCE_PORT ?? 11434}`
     : "Local record only";
 }
+export const hostedDraft = "Hosted Codex CLI · isolated draft";
 export async function dispatch(id: string, hash: string, key: string) {
   authorize(key);
-  const assignment = await edit((s) => {
-    const q = s.requests.find((request) => request.id === id);
-    if (!q) throw Error("No proposal");
-    const receipt = execute(s, id, hash);
-    if (q.terms.action !== "assign") return;
-    const role = roles.find((item) => item.name === q.terms.recipient);
-    if (!role || providerFor(role.name) !== q.terms.provider) throw Error("Provider changed");
-    if (q.terms.provider === "Local record only") return;
-    q.draft = { state: "running", text: "" };
-
-    return enqueue(s, {
-      kind: "draft",
-      key: `receipt:${receipt}`,
-      receipt,
-      topic: "Approved draft",
-      seats: [role.name],
-      mode: "independent",
-      expires: q.terms.expires,
-    }).id;
-  });
+  const assignment = await edit((s) => queueDraft(s, id, hash));
   if (assignment) await runNext(randomUUID(), assignment);
+}
+export function queueDraft(s: Ledger, id: string, hash: string) {
+  const q = s.requests.find((request) => request.id === id);
+  if (!q) throw Error("No proposal");
+  const receipt = execute(s, id, hash);
+  if (q.terms.action !== "assign") return;
+  const role = roles.find((item) => item.name === q.terms.recipient);
+  if (!role) throw Error("Unknown role");
+  draftProvider(s, q);
+  if (q.terms.provider === "Local record only") return;
+  q.draft = { state: "running", text: "" };
+
+  return enqueue(s, {
+    kind: "draft",
+    key: `receipt:${receipt}`,
+    receipt,
+    topic: "Approved draft",
+    seats: [role.name],
+    mode: "independent",
+    expires: q.terms.expires,
+  }).id;
+}
+function draftProvider(s: Ledger, q: Ledger["requests"][number]) {
+  if (q.terms.task && policy(s).version !== q.terms.version) throw Error("Policy changed");
+  if (q.terms.task && q.terms.provider === hostedDraft) {
+    guard(s, "hosted");
+    return codexAsk;
+  }
+  if (providerFor(q.terms.recipient) !== q.terms.provider) throw Error("Provider changed");
+  return infer;
 }
 export function prepare(s: Ledger, job: Job) {
   const receipt = job.receipt;
@@ -45,12 +58,12 @@ export function prepare(s: Ledger, job: Job) {
       receipt && r.receipt === receipt && r.status === "executed" && r.draft?.state === "running",
   );
   const role = roles.find((r) => r.name === q?.terms.recipient);
-  if (!q || !role || providerFor(role.name) !== q.terms.provider || q.terms.expires <= Date.now())
-    throw Error("Draft no longer authorized");
+  if (!q || !role || q.terms.expires <= Date.now()) throw Error("Draft no longer authorized");
   guard(s, "execute", q.terms.cents);
   enforce(s, q);
   return {
     role,
+    ask: draftProvider(s, q),
     brief: [
       q.terms.artifact,
       q.terms.criteria && `Acceptance: ${q.terms.criteria}`,
@@ -66,7 +79,7 @@ export async function complete(assignment: ReturnType<typeof prepare>) {
   let text = "";
   try {
     text = (
-      await infer(
+      await assignment.ask(
         role.name,
         `Prepare an internal draft as EVP ${role.name}. ${role.mandate} ${"workflow" in role ? role.workflow : ""} Include uncertainties and next steps. Do not claim to have published or purchased anything.`,
         brief,
@@ -79,6 +92,8 @@ export async function complete(assignment: ReturnType<typeof prepare>) {
     const q = s.requests.find((r) => r.receipt === receipt);
     if (q?.draft?.state !== "running") throw Error("Draft cancelled");
     guard(s, "execute", q.terms.cents);
+    draftProvider(s, q);
+    enforce(s, q);
     if (
       q.status !== "executed" ||
       s.runtime?.halted ||

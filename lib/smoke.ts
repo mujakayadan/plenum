@@ -38,7 +38,16 @@ const model = createServer(async (req, res) => {
         ? asked === "Plan a prototype"
         : asked.includes(`opinion-${count}`));
   res.writeHead(ok ? 200 : 400, { "content-type": "application/json" });
-  res.end(JSON.stringify({ message: { content: `opinion-${calls}` } }));
+  res.end(
+    JSON.stringify({
+      message: {
+        content:
+          calls <= count
+            ? JSON.stringify({ text: `opinion-${calls}`, tasks: [] })
+            : `opinion-${calls}`,
+      },
+    }),
+  );
 });
 model.listen(0, "127.0.0.1");
 await once(model, "listening");

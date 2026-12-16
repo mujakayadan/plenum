@@ -3,9 +3,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { confirm, preview } from "./control.ts";
 import { backend, transaction } from "./database.ts";
-import { digest, org, root } from "./ledger.ts";
+import { digest, org, read, root } from "./ledger.ts";
 import { endorse, keygen, permit } from "./policy.ts";
 import { actor, backup, integrity, migrate, restore } from "./store.ts";
+import { taskList } from "./tasks.ts";
 import { tools } from "./tools.ts";
 import { promptKey } from "./unlock.ts";
 
@@ -85,6 +86,10 @@ async function run() {
       print(
         "Approves local model review of future committed snapshots in these registered repositories. Changing the schedule replaces the current plan and cancels unfinished investigation jobs.",
       );
+    if (p.swarm && command === "confirm")
+      print(
+        `Approves and dispatches ${p.swarm.length} internal drafts. ${p.fields.executor === "codex" ? "Listed evidence, acceptance criteria and department instructions go to Codex. Hosted usage may apply." : "Uses configured local inference."} No publication or purchases.`,
+      );
     if (p.fields.op === "hosted")
       print(
         "Sends meeting brief, preferences, department context, relevant financial totals and positions to Codex. Hosted usage may apply.",
@@ -97,12 +102,27 @@ async function run() {
     } finally {
       delete process.env.EVP_DIRECTOR_KEY;
     }
+    if (p.swarm && command === "confirm") {
+      const ids = new Set(p.swarm.map((t) => t.task));
+      return {
+        id,
+        decision: command,
+        results: taskList(await read())
+          .filter((t) => ids.has(t.id))
+          .map(({ owner, assignment, state }) => ({
+            owner,
+            assignment,
+            state,
+            inspect: `pnpm run evp status detail=${assignment}`,
+          })),
+      };
+    }
     return { id, decision: command };
   }
   const task = tools[command === "admin-review" ? "plenum_review" : `plenum_${command}`];
   if (!task)
     throw Error(
-      "Choose economics, investigate, admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
+      "Choose tasks, economics, investigate, admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
     );
   const fields: Record<string, string> = {};
   for (const arg of args) {

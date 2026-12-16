@@ -76,7 +76,7 @@ try {
     assert.ok(list.files.includes("README.md"));
     const result = rpc("read", { repo: "pilot", path: "README.md" });
     assert.equal(result.commit, list.commit);
-    const sealed = rpc("submit", { text: "Package fixture [pilot:README.md:1]" });
+    const sealed = rpc("submit", { tasks: "[]", text: "Package fixture [pilot:README.md:1]" });
     assert.equal(sealed.stage, index === seats.length - 1 ? "revealed" : "collecting");
     if (index === seats.length - 1) {
       assert.equal(rpc("reveal").length, seats.length);

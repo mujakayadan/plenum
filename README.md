@@ -14,6 +14,10 @@ pnpm run evp status seat=Marketing
 
 Use the [project review workflow](docs/runbook.md#project-reviews) for evidence, read-only GitHub visibility checks and scheduled reviews. A cabinet response is a plan. Independent opinions require separate calls.
 
+## Executive tasks
+
+Every live seat supplies a prioritized list or explains why there is no work. Proposals appear after the meeting completes. See [Workforce](http://127.0.0.1:4310/operations#tasks) or run `pnpm run evp tasks state=proposed`. Select drafts and request one scoped director review with `pnpm run evp review op=swarm executor=local tasks=ID1,ID2`. Approval starts independent draft agents, two at a time. Use executor=codex only for authorized hosted processing. See the [approval workflow](docs/runbook.md#executive-tasks).
+
 ## Install
 
 Use Node 24+ and pnpm 11.20.0. From this checkout run the following commands. The one-time initialization stores a salted verifier for the active organization. Use a random director key and keep it in a password manager.
@@ -37,6 +41,7 @@ The MCP server runs independently of the dashboard. Register node with the absol
 | Tool | Purpose |
 | --- | --- |
 | plenum_cabinet | Plan a full or focused review with project goals, coverage and suggested read tools |
+| plenum_tasks | List proposed work, acceptance criteria and assignment results by owner, source or state |
 | plenum_status | Inspect meeting, performance, review and assignment records |
 | plenum_report | Attribute an authorized contribution to a seat in the Observatory |
 | plenum_queue | Submit an idempotent local meeting with a priority, start time and retry limit |
@@ -60,7 +65,7 @@ pnpm run evp review op=approve id=ASSIGNMENT_ID digest=DIGEST
 pnpm run evp confirm REVIEW_ID
 ```
 
-Review the exact fields in your own terminal before entering the hidden director key. Use decline instead of confirm to refuse. Activation requires a separate op=execute with the same assignment ID and digest and a new director review. See the [runbook](docs/runbook.md) for all control families.
+Review the exact fields in your own terminal before entering the hidden director key. Use decline instead of confirm to refuse. Individual plenum_assign activation requires a separate op=execute with the same assignment ID and digest and a new director review. See the [runbook](docs/runbook.md) for all control families.
 
 ## Investigate repositories
 

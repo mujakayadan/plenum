@@ -144,7 +144,15 @@ it("preserves sealed opinions alongside independent replies to the challenge", a
       calls.push(name);
       if (calls.length <= 2) expect(brief).not.toContain("position from");
       if (name === "Chair") expect(brief).toContain("replies");
-      return { model: "fixture", text: `position from ${name}`, input: 10, output: 5 };
+      return {
+        model: "fixture",
+        text:
+          calls.length <= 2
+            ? JSON.stringify({ text: `position from ${name}`, tasks: [] })
+            : `position from ${name}`,
+        input: 10,
+        output: 5,
+      };
     },
     spec.seats,
   );

@@ -7,6 +7,7 @@ import { guard, policy } from "./policy.ts";
 import { available, roles, roster } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
 import { actor } from "./store.ts";
+import { proposals, recordTasks, taskFormat } from "./tasks.ts";
 import { origins, visibility } from "./visibility.ts";
 
 type Dossier = {
@@ -233,7 +234,14 @@ export async function evidence(id: string, seat: string, f: Fields, job?: string
   }
   throw Error("Evidence unavailable");
 }
-export async function submit(id: string, seat: string, text: string, model: string, job?: string) {
+export async function submit(
+  id: string,
+  seat: string,
+  text: string,
+  model: string,
+  tasks: string,
+  job?: string,
+) {
   return edit((s) => {
     const record = current(s, id, job),
       d = record.seats.find((r) => r.name === seat);
@@ -253,7 +261,7 @@ export async function submit(id: string, seat: string, text: string, model: stri
       record.sources.some((src) => !refs.some((r) => r[1] === src.name))
     )
       throw Error("Cite a read line in each repository as [alias:path:line]");
-    d.report = { name: seat, text, model };
+    d.report = { name: seat, text, model, tasks: proposals(JSON.parse(tasks)) };
     if (record.seats.every((r) => r.report)) record.stage = "revealed";
     log(s, `Investigation sealed · ${seat} · ${id}`);
     return { id, stage: record.stage };
@@ -299,6 +307,7 @@ export async function finish(id: string, review: string, summary: string, job?: 
       if (j) j.meeting = id;
     }
     record.stage = "complete";
+    recordTasks(s, id, positions);
     c.revision++;
     log(s, `Investigation complete · ${id}`);
     return { id, stage: record.stage };
@@ -323,6 +332,7 @@ export const investigate: Tool = {
     line: "First line",
     filter: "Path substring",
     offset: "List offset",
+    tasks: `Required JSON string on submit. ${taskFormat}`,
     text: "Report with [alias:path:line] for each repository",
     review: "Challenge and dissent",
     summary: "Board synthesis",
@@ -406,7 +416,7 @@ export const investigate: Tool = {
           if (!f.path) throw Error("Select a path");
           return evidence(id, seat, f);
         case "submit":
-          return await submit(id, seat, f.text ?? "", "Harness attribution");
+          return await submit(id, seat, f.text ?? "", "Harness attribution", f.tasks ?? "");
         case "reveal":
           return await reveal(id);
         case "close":

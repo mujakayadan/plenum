@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { org, read } from "@/lib/ledger";
 import { office } from "@/lib/meet";
 import { chairFor, operations } from "@/lib/operations";
 import { roster } from "@/lib/roles";
+import { taskList } from "@/lib/tasks";
 import { MapView } from "./map";
 import { Frame, Money } from "./ui";
 export const dynamic = "force-dynamic";
@@ -20,6 +22,12 @@ export default async function Home() {
         </div>
         <span className="badge">Schedule · {c.schedule}</span>
       </div>
+      <p>
+        <Link href="/operations#tasks">
+          Review executive tasks · {taskList(s).filter((t) => t.state === "proposed").length}{" "}
+          proposed
+        </Link>
+      </p>
       <div className="grid">
         <div>
           <section>

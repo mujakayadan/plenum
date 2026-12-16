@@ -8,6 +8,8 @@ const runtime = [
   "inquiry-worker",
   "investigation",
   "initiative",
+  "tasks",
+  "swarm",
   "visibility",
   "evidence",
   "board",

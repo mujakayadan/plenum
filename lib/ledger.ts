@@ -17,6 +17,8 @@ export function root(name = org()) {
   );
 }
 export type Terms = {
+  task?: string;
+  version?: number;
   organization: string;
   department?: string;
   agent?: string;
@@ -43,6 +45,7 @@ export type RequestRecord = {
 };
 export type Entry = { at: string; summary: string };
 export type Ledger = {
+  actions?: import("./tasks.ts").Action[];
   plan?: import("./inquiry-worker.ts").Plan;
   investigations?: import("./investigation.ts").Investigation[];
   runtime?: import("./runtime.ts").Runtime;

@@ -61,6 +61,30 @@ Meet and queue use local inference or explicit simulation. A build can start wit
 
 With explicit authorization, signals=github reads the registered roots' plain GitHub origin names using the local Tickit hub and OPS_MCP_TOKEN. Plenum calls github_api_get for repository metadata and, only for public results, aggregate views and clones. No source files or model prompts are sent. Missing data stays unknown. Consider automation before interpreting traffic. A scan records a digest. Opening a case retains the dated evidence in the review. Use the Runtime page to inspect opportunities. Omit signals for Git-only work. A scheduled plan pins the approved origin names and requires external research permission.
 
+## Executive tasks
+
+Every live opinion includes text and a tasks array. Each department supplies up to three internal deliverables, each with a single-line deliverable (600 characters), criteria (400), priority (1 highest through 3) and days from approval (1–90). Explain an empty array in the finding. Interactive submissions and Board reports use a JSON string for tasks. An example value follows.
+
+```json
+[{"deliverable":"Draft a first-use guide","criteria":"Show one verified install and one success check","priority":1,"days":3}]
+```
+
+Completed live meetings and investigations add proposals automatically. Simulations, incomplete rounds and sealed opinions create no work. A harness can submit attributed proposals using plenum_report with to=Board and tasks. Review that evidence independently. The director selects work in the read-only Workforce view or by ID. Selecting boxes only prepares a command.
+
+```sh
+pnpm run evp tasks state=proposed
+pnpm run evp tasks seat=Marketing
+pnpm run evp review op=swarm executor=local tasks=ID1,ID2
+pnpm run evp confirm REVIEW_ID
+pnpm run evp status detail=ASSIGNMENT_ID
+```
+
+Filter by source (meeting or report ID) and use offset for pages of 30. Request 1–30 distinct proposed IDs. Local execution requires configured models. The codex executor sends the listed deliverable, finding excerpt, criteria, deadline and department instructions to an isolated Codex CLI session per task. Hosted usage may apply. Only the first 1,000 characters of each finding supply context. Keep sensitive information out of shareable findings.
+
+Inspect the exact batch and executor in the terminal before entering the director key. The review expires after 24 hours. Use decline instead of confirm to leave proposals unassigned. Dual control still requires endorsement. Confirmation authorizes and immediately queues a separate signed assignment and receipt for each selected task. Agents generate internal text drafts only. Publishing, repository edits, purchases and external commitments require separate authorization and execution. No external budget is allocated. Keep the worker running for queued work if the terminal closes or both leases are occupied.
+
+Check individual results on Workforce. A receipt records dispatch. Only ready drafts have reviewable output. Use op=manage action=review with id, result=accept or return and note for the director's decision. Failed or returned tasks need a new proposal for another run. A meeting outcome and an assignment review are separate records.
+
 ## Repository investigations
 
 In the organization directory create a private `repositories.json` mapping short lower-case aliases to absolute Git roots. Only administrators should edit this file. A Linux example follows. Use absolute Windows paths with forward slashes on Windows.
@@ -77,7 +101,7 @@ Use `plenum_investigate` or `pnpm run evp investigate`. All fields are strings. 
 pnpm run evp investigate action=list id=ID seat=Product repo=service filter=README offset=0
 pnpm run evp investigate action=read id=ID seat=Product repo=service path=README.md line=1
 pnpm run evp investigate action=read id=ID seat=Product repo=client path=README.md line=1
-pnpm run evp investigate action=submit id=ID seat=Product "text=Compare the entry points [service:README.md:1] [client:README.md:1]"
+pnpm run evp investigate action=submit id=ID seat=Product tasks=[] "text=No follow-up needed for the compared entry points [service:README.md:1] [client:README.md:1]"
 pnpm run evp investigate action=reveal id=ID
 pnpm run evp investigate action=close id=ID "review=CHALLENGE" "summary=BOARD_SYNTHESIS"
 pnpm run evp status detail=ID

@@ -74,7 +74,7 @@ it("isolates department notes and prevents workspace traversal", async () => {
       false,
       async (name, _, brief) => {
         prompts.set(name, brief);
-        return { text: "ok", model: "fixture" };
+        return { text: JSON.stringify({ text: "ok", tasks: [] }), model: "fixture" };
       },
       ["Creative", "Product"],
     );

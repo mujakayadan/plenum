@@ -13,6 +13,7 @@ import { proposeResearch } from "./research.ts";
 import { available } from "./roles.ts";
 import { cancel, command } from "./runtime.ts";
 import { actor } from "./store.ts";
+import { launch, planSwarm } from "./swarm.ts";
 export function form(fields: Record<string, string>) {
   const f = new FormData();
   for (const [k, v] of Object.entries(fields)) {
@@ -40,6 +41,7 @@ export async function request(fields: Record<string, string>) {
   if (
     ![
       ...decisions,
+      "swarm",
       "investigation",
       "reconcile",
       "objective",
@@ -64,6 +66,15 @@ export async function request(fields: Record<string, string>) {
       !s.requests.some((q) => q.id === field(f, "id") && q.digest === field(f, "digest"))
     )
       throw Error("Check the request ID and digest");
+    if (op === "swarm") {
+      const batch = planSwarm(s, fields);
+      fields = {
+        op,
+        tasks: field(f, "tasks", 1500),
+        executor: field(f, "executor"),
+        planHash: digest(batch),
+      };
+    }
     const item = {
       id: randomUUID(),
       fields,
@@ -86,6 +97,7 @@ export async function preview(id: string) {
     organization: org(),
     policyVersion: policy(s).version,
     fields: a.fields,
+    ...(a.fields.op === "swarm" ? { swarm: planSwarm(s, a.fields) } : {}),
     terms: q?.terms,
     draft: q?.draft,
     expires: a.expires,
@@ -118,7 +130,8 @@ async function confirmAsOwner(id: string, expected: string, key: string, decline
   if (decline) return;
   let ok = false;
   try {
-    await apply(form(p.fields), key, p.policyVersion);
+    if (p.fields.op === "swarm") await launch(p.fields, p.policyVersion, key);
+    else await apply(form(p.fields), key, p.policyVersion);
     ok = true;
   } finally {
     await edit((s) => {

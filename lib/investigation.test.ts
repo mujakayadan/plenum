@@ -68,6 +68,7 @@ it("requires pinned inspected evidence, withholds partial reports and rejects re
     id,
     seat: "Engineering",
     action: "submit",
+    tasks: "[]",
     text: "Check [first:README.md:1] [second:README.md:2]",
   };
   await expect(run(submit)).rejects.toThrow("Cite");
@@ -107,6 +108,7 @@ it("executes an approved schedule once through the local model tool loop, challe
           : index === 4
             ? JSON.stringify({
                 action: "submit",
+                tasks: [],
                 text: "Review [first:README.md:1] [second:README.md:2]",
               })
             : input.challenge
@@ -304,7 +306,18 @@ it("carries purpose and all active charters through independent collection and f
         ? JSON.stringify(
             input.history.length === 1
               ? { action: "read", repo: "first", path: "README.md" }
-              : { action: "submit", text: "Test onboarding [first:README.md:1]" },
+              : {
+                  action: "submit",
+                  tasks: [
+                    {
+                      deliverable: "Prepare a walkthrough",
+                      criteria: "Include first steps",
+                      priority: 1,
+                      days: 2,
+                    },
+                  ],
+                  text: "Test onboarding [first:README.md:1]",
+                },
           )
         : input.challenge
           ? "Review adoption"
@@ -322,6 +335,7 @@ it("carries purpose and all active charters through independent collection and f
   );
   const minutes = office(await read()).meetings[0];
   expect(minutes?.positions).toHaveLength(defaultSeats.length);
+  expect((await read()).actions).toHaveLength(defaultSeats.length);
   expect(await tools.plenum_status?.run({ seat: "Marketing" })).toMatchObject([
     { decision: "Review adoption" },
   ]);
