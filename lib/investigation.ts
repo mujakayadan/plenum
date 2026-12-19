@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { inspect, pin, type Reference, type Source, scope } from "./evidence.ts";
 import { assignments, type ProjectReview, project, projectFields } from "./initiative.ts";
-import { assess, objection, reviseFormat } from "./judgment.ts";
+import { assess, objection, reviseFormat, slate } from "./judgment.ts";
 import { digest, edit, type Ledger, log, read } from "./ledger.ts";
 import { office, type Position, type Usage } from "./meet.ts";
 import { coaching } from "./operations.ts";
@@ -324,6 +324,7 @@ export async function feedback(id: string) {
     throw Error("Peer objections sealed");
   return {
     challenges: challenges(record),
+    proposals: slate(record.seats.flatMap((s) => (s.report ? [s.report] : []))),
     revised: record.seats.flatMap((s) => (s.revised ? [s.revised] : [])),
   };
 }

@@ -311,6 +311,7 @@ it("carries purpose and all active charters through independent collection and f
         expect(input.positions).toBeUndefined();
         prompts.add(msgs[0].content);
       }
+      if (input.original) expect(input.proposals).toHaveLength(defaultSeats.length);
       const answer = input.history
         ? JSON.stringify(
             input.history.length === 1
