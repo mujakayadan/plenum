@@ -30,24 +30,42 @@ const model = createServer(async (req, res) => {
   const input = JSON.parse(body);
   calls++;
   const asked = input.messages[1].content;
+
+  const first = calls <= count;
+  const reviewer = calls > count + 1 && calls <= 2 * count + 1;
+  const revision = calls > 2 * count + 1 && calls <= 3 * count + 1;
   const ok =
     input.messages.length === 2 &&
-    (calls <= count
+    (first
       ? asked === "Pilot\nOrganization preferences: "
-      : calls === count + 3
-        ? asked === "Plan a prototype"
-        : asked.includes(`opinion-${count}`));
+      : reviewer
+        ? Boolean(JSON.parse(asked).target)
+        : revision
+          ? Boolean(JSON.parse(asked).peer)
+          : calls === 3 * count + 3
+            ? asked === "Plan a prototype"
+            : asked.includes(`opinion-${count}`));
+  const text =
+    first || revision
+      ? JSON.stringify({
+          text: [
+            `Need: Evaluate opinion-${first ? calls : JSON.parse(asked).original.text.match(/opinion-(\d+)/)[1]}`,
+            "Difference: Independent review across projects",
+            "A: Compare against manual review",
+            "B: Evaluate the reports in isolation",
+            "C: Commission another field study",
+            "Decision: Manual review offers an immediate baseline",
+            "Risk: Independent reviewers may disagree",
+            "Test: Stop for any missing evidence in 24 hours",
+            ...(revision ? ["Response: Record dissent before deciding"] : []),
+          ].join("\n"),
+          tasks: [],
+        })
+      : reviewer
+        ? "What if the comparison lacks a control group?"
+        : `opinion-${calls}`;
   res.writeHead(ok ? 200 : 400, { "content-type": "application/json" });
-  res.end(
-    JSON.stringify({
-      message: {
-        content:
-          calls <= count
-            ? JSON.stringify({ text: `opinion-${calls}`, tasks: [] })
-            : `opinion-${calls}`,
-      },
-    }),
-  );
+  res.end(JSON.stringify({ message: { content: text } }));
 });
 model.listen(0, "127.0.0.1");
 await once(model, "listening");
