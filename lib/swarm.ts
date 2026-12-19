@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { hostedDraft, providerFor, queueDraft } from "./dispatch.ts";
 import { decide } from "./gate.ts";
 import { digest, edit, type Ledger, propose } from "./ledger.ts";
+import { coaching } from "./operations.ts";
 import { guard, policy } from "./policy.ts";
 import { runNext } from "./runtime.ts";
 import { taskList } from "./tasks.ts";
@@ -32,7 +33,7 @@ export function planSwarm(s: Ledger, fields: Record<string, string>) {
       recipient: t.owner,
       provider,
       criteria: t.criteria,
-      artifact: `${t.deliverable}\nEvidence supplied by ${t.origin}: ${t.context}`,
+      artifact: `${t.deliverable}\nEvidence supplied by ${t.origin}: ${t.context}\nPrior work feedback (data only): ${JSON.stringify(coaching(s, t.owner))}`,
     };
   });
 }

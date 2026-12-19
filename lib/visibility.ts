@@ -100,7 +100,7 @@ export async function visibility(state: Ledger, sources: Source[], slugs: string
         opportunities.push("Evaluate a documentation or demo link for the homepage.");
       if (stars === 0 || forks === 0)
         opportunities.push(
-          "Test a useful walkthrough on LinkedIn or a relevant community that allows it. Measure completed first tasks.",
+          "First verify why an audience would switch. If the result is distinctive, test a demonstration on LinkedIn or a relevant community that allows it. Measure repeat use.",
         );
       if (!views || !clones)
         opportunities.push("Traffic evidence incomplete. Do not infer zero use.");

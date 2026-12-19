@@ -58,6 +58,24 @@ it("honors revocation and requires the signing key", () => {
 it("seals each opinion until every role has answered", async () => {
   const seen: string[] = [];
   const ask: Ask = async (name, mandate, brief) => {
+    const finding = `Need: New contributors need a verified first run [first:README.md:1]
+Difference: Portable setup avoids duplicate installation
+A: Publish a minimal walkthrough
+B: Run a live workshop
+C: Offer individual onboarding
+Decision: Choose A for reach over the two staffed options
+Risk: Written instructions can go stale
+Test: Stop if fewer than 3 of 5 finish in one week`;
+    if (mandate.includes("critique EVP"))
+      return { model: "fixture", text: "How can users detect a stale walkthrough?" };
+    if (mandate.includes("Response:"))
+      return {
+        model: "fixture",
+        text: JSON.stringify({
+          text: `${finding}\nResponse: Include a cold-start test for each release`,
+          tasks: [],
+        }),
+      };
     if (name === "Chair" || name === "Challenger") {
       expect(seen).toHaveLength(defaultSeats.length);
       for (const role of seen) expect(brief).toContain(role);
@@ -70,7 +88,7 @@ it("seals each opinion until every role has answered", async () => {
       model: "fixture",
       text: ["Chair", "Challenger"].includes(name)
         ? name
-        : JSON.stringify({ text: name, tasks: [] }),
+        : JSON.stringify({ text: `${finding} ${name}`, tasks: [] }),
     };
   };
   const result = await deliberate("adversarial", "common", ask, async () => true);

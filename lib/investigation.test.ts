@@ -13,6 +13,15 @@ import { digest, edit, read, root } from "./ledger.ts";
 import { office } from "./meet.ts";
 import { command, schedule, tick } from "./runtime.ts";
 
+const finding = `Need: New contributors need a verified first run [first:README.md:1]
+Difference: Portable setup avoids duplicate installation
+A: Publish a minimal walkthrough
+B: Run a live workshop
+C: Offer individual onboarding
+Decision: Choose A for reach over the two staffed options
+Risk: Written instructions can go stale
+Test: Stop if fewer than 3 of 5 finish in one week`;
+const revision = `${finding}\nResponse: Include a cold-start test for each release`;
 let dir: string, repo: string, key: string;
 const git = (...args: string[]) =>
   promisify(execFile)("git", args, { cwd: repo, windowsHide: true });
@@ -316,12 +325,16 @@ it("carries purpose and all active charters through independent collection and f
                       days: 2,
                     },
                   ],
-                  text: "Test onboarding [first:README.md:1]",
+                  text: finding,
                 },
           )
-        : input.challenge
-          ? "Review adoption"
-          : "Challenge";
+        : input.original
+          ? JSON.stringify({ text: revision, tasks: input.original.tasks })
+          : input.target
+            ? "How can users detect a stale walkthrough?"
+            : input.challenge
+              ? "Review adoption"
+              : "Challenge";
       return Response.json({ message: { content: answer } });
     }),
   );
@@ -335,6 +348,9 @@ it("carries purpose and all active charters through independent collection and f
   );
   const minutes = office(await read()).meetings[0];
   expect(minutes?.positions).toHaveLength(defaultSeats.length);
+  expect(minutes?.original?.[0]?.text).toBe(finding);
+  expect(minutes?.challenges).toHaveLength(defaultSeats.length);
+  expect(minutes?.positions[0]?.text).toBe(revision);
   expect((await read()).actions).toHaveLength(defaultSeats.length);
   expect(await tools.plenum_status?.run({ seat: "Marketing" })).toMatchObject([
     { decision: "Review adoption" },
@@ -343,3 +359,45 @@ it("carries purpose and all active charters through independent collection and f
     project: { full: true, previous: { summary: "Review adoption" } },
   });
 }, 30000);
+
+it("requires distinct options, peer quorum and cited revisions before a full decision", async () => {
+  const run = investigate.run;
+  await edit((s) => {
+    s.departments = ["Engineering", "Product"];
+  });
+  const { id } = (await run({ action: "open", repos: "first", brief: "Improve onboarding" })) as {
+    id: string;
+  };
+  const fields = { id, seat: "Product", tasks: "[]", action: "submit", text: finding };
+  for (const seat of ["Product", "Engineering"])
+    await run({ id, seat, action: "read", repo: "first", path: "README.md" });
+  await expect(
+    run({
+      ...fields,
+      text: finding.replace("Run a live workshop", "Publish a minimal walkthrough"),
+    }),
+  ).rejects.toThrow("distinct");
+  await run(fields);
+  const challenge = {
+    id,
+    action: "challenge",
+    seat: "Product",
+    text: "How do users detect stale instructions?",
+  };
+  await expect(run(challenge)).rejects.toThrow();
+  await run({ ...fields, seat: "Engineering" });
+  const close = { id, action: "close", summary: "Test it", review: "Challenge" };
+  await expect(run(close)).rejects.toThrow("revisions");
+  await run(challenge);
+  await expect(run(challenge)).rejects.toThrow();
+  const revise = { ...fields, action: "revise", text: revision };
+  await expect(run(revise)).rejects.toThrow();
+  await run({ ...challenge, seat: "Engineering" });
+  await expect(run({ ...revise, text: revision.replace(":1]", ":200]") })).rejects.toThrow("Cite");
+  await expect(run({ ...revise, text: finding })).rejects.toThrow("Response");
+  await run(revise);
+  await expect(run(revise)).rejects.toThrow();
+  await run({ ...revise, seat: "Engineering" });
+  await run(close);
+  expect(office(await read()).meetings[0]?.positions[0]?.text).toBe(revision);
+});

@@ -6,6 +6,8 @@ readonly: true
 
 # EVP Infrastructure · Chief Information Officer
 
+Identify the dependency whose loss destroys the core promise. Compare recovery time and operating cost under realistic load. Compare three credible strategies on the beneficiary’s actual goal. Explain what would be lost, why the alternatives lose and what evidence would reverse the choice. Apply relevant returned feedback. In full reviews challenge the assigned peer and answer the objection before finalizing tasks.
+
 Assess reliability, capacity, data placement, deployment constraints, backups and recoverability. Compare operating cost at expected and peak demand.
 
 ## Independent assessment

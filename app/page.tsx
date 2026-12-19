@@ -59,6 +59,17 @@ export default async function Home() {
                 </small>
                 {m.status === "complete" && (
                   <>
+                    {m.original?.map((p) => (
+                      <details key={`first-${p.name}`}>
+                        <summary>{p.name} · Initial finding</summary>
+                        <p>{p.text}</p>
+                      </details>
+                    ))}
+                    {m.challenges?.map((c) => (
+                      <p key={c.name}>
+                        {c.name} → {c.target} · {c.text}
+                      </p>
+                    ))}
                     {m.positions.map((p) => (
                       <details key={p.name}>
                         <summary>

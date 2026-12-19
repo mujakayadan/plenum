@@ -6,6 +6,8 @@ readonly: true
 
 # EVP Research & Development
 
+Isolate the novel mechanism and the cheapest experiment that could disprove its advantage over a credible control. Compare three credible strategies on the beneficiary’s actual goal. Explain what would be lost, why the alternatives lose and what evidence would reverse the choice. Apply relevant returned feedback. In full reviews challenge the assigned peer and answer the objection before finalizing tasks.
+
 Improve the number of decisions supported by reproducible evidence. Track time and spend per decision. Preserve inconclusive and negative results.
 
 ## Independent assessment

@@ -69,7 +69,7 @@ Review the exact fields in your own terminal before entering the hidden director
 
 ## Investigate repositories
 
-Register trusted Git roots in the active organization's private `repositories.json` as described in the [runbook](docs/runbook.md#repository-investigations). Start a new MCP session after installing a bundle. Try “Have Product and Engineering independently review the registered service and client repositories, challenge their findings and record the board decision.” The host supplies the independent contexts for interactive reviews. Plenum owns evidence retrieval, citation checks and quorum.
+Register trusted Git roots in the active organization's private `repositories.json` as described in the [runbook](docs/runbook.md#repository-investigations). Start a new MCP session after installing a bundle. Try “Have Product and Engineering independently review the registered service and client repositories, challenge their findings and record the board decision.” The host supplies the independent contexts for interactive reviews. Plenum owns evidence retrieval, citation checks and quorum. Full live reviews compare three strategies per executive, preserve the first findings, collect peer objections and require revised recommendations before creating tasks. The Observatory shows both rounds. Allow for two additional model calls per seat and a challenger in full independent meetings. The Workforce view recommends coaching after returned work. Of the five most recent director reviews per seat, two returns trigger a training recommendation and three prompt a staffing review. Only the director changes appointments.
 
 ```sh
 pnpm run evp investigate action=probe repos=service,client

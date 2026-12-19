@@ -64,7 +64,8 @@ export default async function Workforce() {
             <h2>Performance</h2>
             {performance(s).map((p) => (
               <article key={p.role.name}>
-                <b>{p.role.name}</b> · {p.accepted}/{p.reviewed} accepted · {p.overdue} overdue
+                <b>{p.role.name}</b> · {p.accepted}/{p.reviewed} accepted · {p.overdue} overdue ·{" "}
+                {p.coaching.recommendation}
               </article>
             ))}
           </section>

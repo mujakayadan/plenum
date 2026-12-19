@@ -54,6 +54,9 @@ export function broad(brief: string) {
     ) || /^\s*(investigate|analy[sz]e|improve|build|assess|review|create)\b/i.test(brief)
   );
 }
+
+import { discovery, format, lens } from "./judgment.ts";
+
 const questions: Record<(typeof roles)[number]["name"], string> = {
   Sales:
     "Who benefits, and which communities or partners could help distribution without charging users?",
@@ -107,7 +110,10 @@ export function assignments(seats: readonly string[], full: boolean) {
       : [];
     const inquiry = [
       questions[role.name],
-      ...coverage.map((n) => `Also cover ${n}: ${questions[n]}`),
+      discovery,
+      lens[role.name],
+      ...(full ? [format] : []),
+      ...coverage.map((n) => `Also cover ${n}: ${questions[n]} ${lens[n]}`),
       initiative,
     ].join(" ");
     return { ...role, coverage, inquiry };

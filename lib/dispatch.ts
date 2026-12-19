@@ -74,6 +74,8 @@ export function prepare(s: Ledger, job: Job) {
     receipt,
   };
 }
+
+import { discovery, lens } from "./judgment.ts";
 export async function complete(assignment: ReturnType<typeof prepare>) {
   const { role, brief, receipt } = assignment;
   let text = "";
@@ -81,7 +83,7 @@ export async function complete(assignment: ReturnType<typeof prepare>) {
     text = (
       await assignment.ask(
         role.name,
-        `Prepare an internal draft as EVP ${role.name}. ${role.mandate} ${"workflow" in role ? role.workflow : ""} Include uncertainties and next steps. Do not claim to have published or purchased anything.`,
+        `Prepare an internal draft as EVP ${role.name}. ${role.mandate} ${"workflow" in role ? role.workflow : ""} ${discovery} ${lens[role.name]} Apply this judgment to the requested artifact. Keep analysis out of audience-facing copy. Include uncertainties and next steps. Do not claim to have published or purchased anything.`,
         brief,
       )
     ).text;

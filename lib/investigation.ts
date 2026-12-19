@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { inspect, pin, type Reference, type Source, scope } from "./evidence.ts";
 import { assignments, type ProjectReview, project, projectFields } from "./initiative.ts";
+import { assess, objection, reviseFormat } from "./judgment.ts";
 import { digest, edit, type Ledger, log, read } from "./ledger.ts";
 import { office, type Position, type Usage } from "./meet.ts";
+import { coaching } from "./operations.ts";
 import { guard, policy } from "./policy.ts";
 import { available, roles, roster } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
@@ -11,6 +13,8 @@ import { proposals, recordTasks, taskFormat } from "./tasks.ts";
 import { origins, visibility } from "./visibility.ts";
 
 type Dossier = {
+  challenge?: string;
+  revised?: Position;
   operator?: string;
   name: string;
   reads: Reference[];
@@ -166,7 +170,11 @@ export async function open(
       brief,
       sources,
       project: review,
-      assignments: assignments(seats, full),
+      assignments: assignments(seats, full).map((a, i) => ({
+        ...a,
+        lessons: coaching(s, a.name),
+        ...(full ? { challengeTarget: seats[(i + 1) % seats.length], reviseFormat } : {}),
+      })),
     };
   });
 }
@@ -241,13 +249,24 @@ export async function submit(
   model: string,
   tasks: string,
   job?: string,
+  revise = false,
 ) {
   return edit((s) => {
     const record = current(s, id, job),
       d = record.seats.find((r) => r.name === seat);
     if (d?.operator && actor.getStore() !== `operator:${d.operator}`)
       throw Error("Seat belongs to another operator");
-    if (!d || d.report || record.stage !== "collecting" || !text.trim() || text.length > 4000)
+    if (
+      !d ||
+      (revise
+        ? !record.project.full ||
+          record.stage !== "revealed" ||
+          d.revised ||
+          !record.seats.every((s) => s.challenge)
+        : d.report || record.stage !== "collecting") ||
+      !text.trim() ||
+      text.length > 4000
+    )
       throw Error("Invalid report or duplicate");
     const refs = [...text.matchAll(/\[([a-z0-9-]+):([^:\]\n]+):(\d+)\]/g)];
     if (
@@ -261,16 +280,52 @@ export async function submit(
       record.sources.some((src) => !refs.some((r) => r[1] === src.name))
     )
       throw Error("Cite a read line in each repository as [alias:path:line]");
-    d.report = { name: seat, text, model, tasks: proposals(JSON.parse(tasks)) };
+    if (record.project.full) assess(text, revise);
+    const position = { name: seat, text, model, tasks: proposals(JSON.parse(tasks)) };
+    if (revise) d.revised = position;
+    else d.report = position;
     if (record.seats.every((r) => r.report)) record.stage = "revealed";
-    log(s, `Investigation sealed · ${seat} · ${id}`);
+    log(s, `Investigation ${revise ? "revised" : "sealed"} · ${seat} · ${id}`);
     return { id, stage: record.stage };
   });
+}
+export async function challenge(id: string, seat: string, text: string, job?: string) {
+  return edit((s) => {
+    const record = current(s, id, job);
+    const d = record.seats.find((r) => r.name === seat);
+    if (
+      !record.project.full ||
+      record.stage !== "revealed" ||
+      !d ||
+      d.challenge ||
+      (d.operator && actor.getStore() !== `operator:${d.operator}`)
+    )
+      throw Error("Peer review unavailable");
+    d.challenge = objection(text);
+    log(s, `Peer objection · ${seat} · ${id}`);
+    return { id, target: record.seats[(record.seats.indexOf(d) + 1) % record.seats.length]?.name };
+  });
+}
+function challenges(record: Investigation) {
+  return record.seats.map((d, i) => ({
+    name: d.name,
+    target: record.seats[(i + 1) % record.seats.length]?.name ?? "",
+    text: d.challenge ?? "",
+  }));
 }
 export async function reveal(id: string, job?: string) {
   const record = current(await read(), id, job);
   if (record.stage !== "revealed") throw Error("Positions are sealed");
   return record.seats.map((s) => s.report);
+}
+export async function feedback(id: string) {
+  const record = current(await read(), id);
+  if (record.stage !== "revealed" || !record.seats.every((s) => s.challenge))
+    throw Error("Peer objections sealed");
+  return {
+    challenges: challenges(record),
+    revised: record.seats.flatMap((s) => (s.revised ? [s.revised] : [])),
+  };
 }
 export async function finish(id: string, review: string, summary: string, job?: string) {
   return edit((s) => {
@@ -284,7 +339,11 @@ export async function finish(id: string, review: string, summary: string, job?: 
     )
       throw Error("Require all reports, challenge and synthesis");
     const seats = record.seats.map((r) => r.name);
-    const positions = record.seats.flatMap((r) => (r.report ? [r.report] : []));
+    const original = record.seats.flatMap((r) => (r.report ? [r.report] : []));
+    const positions = record.project.full
+      ? record.seats.flatMap((r) => (r.revised ? [r.revised] : []))
+      : original;
+    if (positions.length !== seats.length) throw Error("Require peer challenges and revisions");
     const c = office(s);
     c.meetings.unshift({
       id,
@@ -295,6 +354,7 @@ export async function finish(id: string, review: string, summary: string, job?: 
       chair: job ? "Local chair" : "Harness chair",
       seats,
       sealed: seats,
+      ...(record.project.full ? { original, challenges: challenges(record) } : {}),
       positions,
       review,
       summary,
@@ -315,12 +375,13 @@ export async function finish(id: string, review: string, summary: string, job?: 
 }
 export const investigate: Tool = {
   description:
-    "Open a scoped Git review. Give each seat its own context. List and read committed evidence, submit cited findings, reveal after quorum, then close with challenge and synthesis. No arbitrary paths or commands.",
+    "Open a scoped Git review. Give each seat its own context. List and read committed evidence, submit cited findings, reveal after quorum, then for full reviews challenge the assigned peer, fetch feedback and revise before close. No arbitrary paths or commands.",
   fields: {
     ...projectFields,
     signals: "github for read-only metadata and aggregate traffic via Tickit",
     event: "release, feedback, incident or competitor for an approved event plan",
-    action: "probe, scan, event, open, list, read, submit, reveal or close",
+    action:
+      "probe, scan, event, open, list, read, submit, reveal, challenge, feedback, revise or close",
     brief: "Decision question",
     repos: "Comma-separated registered Git aliases",
     seats: "Omit for all active executives. Specify names for a focused committee",
@@ -332,7 +393,7 @@ export const investigate: Tool = {
     line: "First line",
     filter: "Path substring",
     offset: "List offset",
-    tasks: `Required JSON string on submit. ${taskFormat}`,
+    tasks: `Required JSON string on submit and revise. ${taskFormat}`,
     text: "Report with [alias:path:line] for each repository",
     review: "Challenge and dissent",
     summary: "Board synthesis",
@@ -417,6 +478,20 @@ export const investigate: Tool = {
           return evidence(id, seat, f);
         case "submit":
           return await submit(id, seat, f.text ?? "", "Harness attribution", f.tasks ?? "");
+        case "challenge":
+          return challenge(id, seat, f.text ?? "");
+        case "feedback":
+          return feedback(id);
+        case "revise":
+          return submit(
+            id,
+            seat,
+            f.text ?? "",
+            "Harness attribution",
+            f.tasks ?? "",
+            undefined,
+            true,
+          );
         case "reveal":
           return await reveal(id);
         case "close":
@@ -425,7 +500,20 @@ export const investigate: Tool = {
           throw Error("Unknown investigation operation");
       }
     } catch (error) {
-      if (["submit", "reveal", "close", "probe", "scan", "open", "event"].includes(f.action ?? ""))
+      if (
+        [
+          "submit",
+          "challenge",
+          "feedback",
+          "revise",
+          "reveal",
+          "close",
+          "probe",
+          "scan",
+          "open",
+          "event",
+        ].includes(f.action ?? "")
+      )
         await edit((s) => log(s, `Investigation stopped · ${f.action} · ${digest([id, seat])}`));
       throw error;
     }

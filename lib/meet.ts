@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { escalations, scorecard } from "./board.ts";
 import { report } from "./finance.ts";
 import { assignments, calendar, initiative } from "./initiative.ts";
+import { assess, peerRound } from "./judgment.ts";
 import { edit, type Ledger, log, read } from "./ledger.ts";
 import { chairFor, contextFor } from "./operations.ts";
 import { guard, policy } from "./policy.ts";
 import { available, defaultSeats, modelFor, roles, roster } from "./roles.ts";
-
 import { opinion, type Proposal, recordTasks, taskFormat } from "./tasks.ts";
 export type Position = { tasks?: Proposal[]; name: string; model: string; text: string };
 export type Usage = {
@@ -30,6 +30,8 @@ export type Meeting = {
   hostedConsentAt?: string;
   seats: string[];
   sealed: string[];
+  original?: Position[];
+  challenges?: { name: string; target: string; text: string }[];
   positions: Position[];
   review: string;
   summary: string;
@@ -145,7 +147,7 @@ export async function deliberate(
       )),
     );
   }
-  const positions = responses.map((response) => {
+  let positions = responses.map((response) => {
     if (response.status === "rejected") throw Error("Incomplete round");
     return response.value;
   });
@@ -157,9 +159,10 @@ export async function deliberate(
       review: "",
     };
   if (!(await active())) throw Error("Meeting paused");
+  if (full) for (const p of positions) assess(p.text);
   const revealed = JSON.stringify({ brief, positions });
   const review =
-    mode === "adversarial" || mode === "debate"
+    full || mode === "adversarial" || mode === "debate"
       ? (
           await ask(
             "Challenger",
@@ -169,8 +172,10 @@ export async function deliberate(
         ).text
       : "";
   if (!(await active())) throw Error("Meeting paused");
+  const round = full ? await peerRound(positions, brief, review, ask) : undefined;
+  if (round) positions = round.revised;
   const replies: Position[] = [];
-  if (mode === "debate") {
+  if (!full && mode === "debate") {
     for (let i = 0; i < positions.length; i += 4) {
       if (!(await active())) throw Error("Meeting paused");
       const batch = await Promise.allSettled(
@@ -193,10 +198,17 @@ export async function deliberate(
   const chair = await ask(
     "Chair",
     `You are the ${chairName} meeting chair, in a fresh context. Give every position equal weight, including objections to your own department. Flag conflicts for director resolution. Synthesize the independent findings. Name minority opinions, unresolved risks, alternative, next owner, deadline, approvals and reconsideration conditions. Rank cross-department opportunities, identify dependencies and separate director decisions. ${initiative} You cannot authorize action.`,
-    JSON.stringify({ brief, positions, review, ...(replies.length ? { replies } : {}) }),
+    JSON.stringify({
+      brief,
+      positions,
+      review,
+      challenges: round?.challenges,
+      ...(replies.length ? { replies } : {}),
+    }),
   );
   return {
     positions,
+    ...(round ? { original: round.original, challenges: round.challenges } : {}),
     review,
     ...(replies.length ? { replies } : {}),
     summary: `${chair.model} · ${chair.text}`,

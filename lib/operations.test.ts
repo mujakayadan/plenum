@@ -91,3 +91,19 @@ it("keeps director and plugin credentials out of child environments", () => {
   expect(harnessEnv()).not.toHaveProperty("EVP_DIRECTOR_KEY");
   expect(harnessEnv()).not.toHaveProperty("OPS_MCP_TOKEN");
 });
+
+it("routes returns only to the responsible seat and leaves staffing to the director", () => {
+  const s: Ledger = { events: [], requests: [] };
+  for (let i = 1; i <= 3; i++) {
+    const q = task(s, "Marketing");
+    decide(s, q.id, q.digest, "approve", key);
+    execute(s, q.id, q.digest);
+    reviewWork(s, form({ id: q.id, note: "Generic promise", result: "return" }));
+  }
+  expect(task(s, "Marketing").terms.artifact).toContain("Generic promise");
+  expect(task(s, "Sales").terms.artifact).not.toContain("Generic promise");
+  expect(
+    performance(s).find((p) => p.role.name === "Marketing")?.coaching.recommendation,
+  ).toContain("reassignment");
+  expect(roster(s)).toHaveLength(10);
+});

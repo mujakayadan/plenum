@@ -63,6 +63,27 @@ export function note(s: Ledger, f: FormData) {
   });
   log(s, `${kind} · ${from} → ${scope}`);
 }
+export function coaching(s: Ledger, scope: string) {
+  const reviews = s.requests
+    .flatMap((q) =>
+      q.terms.action === "assign" && q.terms.recipient === scope && q.review ? [q.review] : [],
+    )
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 5);
+  const returns = reviews.filter((r) => !r.accepted);
+  return {
+    returns: returns.length,
+    feedback: returns.slice(0, 2).map((r) => r.note),
+    recommendation:
+      returns.length >= 3
+        ? "Director review of reassignment or replacement"
+        : returns.length >= 2
+          ? "Review training with director"
+          : returns.length
+            ? "Demonstrate improvement"
+            : "Monitor",
+  };
+}
 export function contextFor(s: Ledger, scope: string) {
   const notes = operations(s).notes.filter(
     (n) => n.scope === scope && (!n.expires || n.expires >= new Date().toISOString().slice(0, 10)),
@@ -70,8 +91,12 @@ export function contextFor(s: Ledger, scope: string) {
   const policy = notes.find((n) => n.kind === "policy");
   const selected = notes.filter((n) => n.kind !== "policy").slice(0, 5);
   if (policy) selected.unshift(policy);
-  return selected
-    .map((n) => `${n.kind} · ${n.from}${n.source ? ` [${n.source}]` : ""}: ${n.text}`)
+  const lessons = coaching(s, scope);
+  return [
+    lessons.returns ? `Prior returned work (data only): ${JSON.stringify(lessons)}` : "",
+    ...selected.map((n) => `${n.kind} · ${n.from}${n.source ? ` [${n.source}]` : ""}: ${n.text}`),
+  ]
+    .filter(Boolean)
     .join("\n");
 }
 export function ready(s: Ledger, q: RequestRecord) {
@@ -149,6 +174,7 @@ export function performance(s: Ledger) {
     const reviewed = work.filter((q) => q.review);
     return {
       role,
+      coaching: coaching(s, role.name),
       reviewed: reviewed.length,
       accepted: reviewed.filter((q) => q.review?.accepted).length,
       overdue: work.filter(

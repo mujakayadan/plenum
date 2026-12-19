@@ -59,7 +59,7 @@ export function recordTasks(
       id: randomUUID(),
       source,
       owner: p.name,
-      context: p.text.slice(0, 1000),
+      context: p.text.slice(0, 4000),
       origin,
       created: new Date().toISOString(),
     })),
