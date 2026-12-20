@@ -7,5 +7,6 @@
   "authors": ["Muja Kayadan"],
   "tags": ["Multi-agent systems", "Decision quality", "Evidence sharing", "Plenum"],
   "repoUrl": "https://github.com/mujakayadan/plenum",
-  "bibtexKey": "kayadan2026plenum"
+  "bibtexKey": "kayadan2026plenum",
+  "doi": "10.5281/zenodo.25464295"
 }
