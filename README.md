@@ -48,6 +48,7 @@ The MCP server runs independently of the dashboard. Register node with the absol
 | plenum_investigate | Probe Git access, scan GitHub visibility, signal an approved event, open a pinned review, list and read evidence, seal cited positions and close after challenge |
 | plenum_meet | Run isolated local opinions or an explicit scripted simulation |
 | plenum_assign | Propose internal work with criteria, deadline, dependency and USD estimate |
+| plenum_quality | Inspect votes by round, escalation reasons, director flags, due dates and measured outcomes |
 | plenum_review | Queue a human decision without sending a key through MCP |
 | plenum_hr | Search the optional Agora catalog for explicitly listed profiles and roles |
 
@@ -69,7 +70,7 @@ Review the exact fields in your own terminal before entering the hidden director
 
 ## Investigate repositories
 
-Register trusted Git roots in the active organization's private `repositories.json` as described in the [runbook](docs/runbook.md#repository-investigations). Start a new MCP session after installing a bundle. Try “Have Product and Engineering independently review the registered service and client repositories, challenge their findings and record the board decision.” The host supplies the independent contexts for interactive reviews. Plenum owns evidence retrieval, citation checks and quorum. Full live reviews compare three strategies per executive, preserve the first findings, collect peer objections and require revised recommendations before creating tasks. The Observatory shows both rounds. Allow for two additional model calls per seat and a challenger in full independent meetings. The Workforce view recommends coaching after returned work. Of the five most recent director reviews per seat, two returns trigger a training recommendation and three prompt a staffing review. Only the director changes appointments.
+Register trusted Git roots in the active organization's private `repositories.json` as described in the [runbook](docs/runbook.md#repository-investigations). Start a new MCP session after installing a bundle. Try “Have Product and Engineering independently review the registered service and client repositories, challenge their findings and record the board decision.” The host supplies the independent contexts for interactive reviews. Plenum owns evidence retrieval, citation checks and quorum. For [tracked decisions](docs/runbook.md#tracked-decisions), every seat privately reconsiders the same cited reports. Plenum routes unresolved or material decisions to peer challenge and records a measurable target for director review. Untracked full live reviews compare three strategies per executive, preserve the first findings, collect peer objections and require revised recommendations before creating tasks. The Observatory shows both rounds. Allow for two additional model calls per seat and a challenger in full independent meetings. The Workforce view recommends coaching after returned work. Of the five most recent director reviews per seat, two returns trigger a training recommendation and three prompt a staffing review. Only the director changes appointments.
 
 ```sh
 pnpm run evp investigate action=probe repos=service,client

@@ -19,6 +19,7 @@ export type Job = {
   attempt: number;
   maxAttempts: number;
   plan?: Plan;
+  decision?: import("./decision.ts").DecisionSpec;
   kind: "investigation" | "meeting" | "scheduled" | "draft";
   topic: string;
   seats: string[];
@@ -41,7 +42,9 @@ export function runtime(s: Ledger): Runtime {
 export function enqueue(
   s: Ledger,
   spec: Pick<Job, "key" | "topic" | "mode" | "seats" | "kind"> &
-    Partial<Pick<Job, "plan" | "priority" | "receipt" | "maxAttempts" | "runAt" | "expires">>,
+    Partial<
+      Pick<Job, "decision" | "plan" | "priority" | "receipt" | "maxAttempts" | "runAt" | "expires">
+    >,
   now = Date.now(),
 ) {
   const rt = runtime(s);
@@ -54,6 +57,7 @@ export function enqueue(
       spec.runAt !== existing.requestedAt ||
       existing.topic !== spec.topic ||
       existing.mode !== spec.mode ||
+      JSON.stringify(existing.decision) !== JSON.stringify(spec.decision) ||
       existing.seats.join() !== spec.seats.join()
     )
       throw Error("A different job owns this key");
@@ -297,6 +301,7 @@ export async function runNext(worker: string, id?: string) {
         job.seats,
         false,
         job.id,
+        job.decision,
       );
   } catch {
     failure = true;

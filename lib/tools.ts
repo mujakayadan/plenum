@@ -1,5 +1,6 @@
 import { escalations, message, scorecard } from "./board.ts";
 import { assignment, request } from "./control.ts";
+import { decisionHelp, score, specification } from "./decision.ts";
 import { discover } from "./discover.ts";
 import { report } from "./finance.ts";
 import { assignments, broad, project, projectFields } from "./initiative.ts";
@@ -72,6 +73,27 @@ export const tools: Record<string, Tool> = {
       return { total: items.length, items: items.slice(offset, offset + 30) };
     },
   },
+  plenum_quality: {
+    description:
+      "Tracked recommendations and director-confirmed outcomes. Pending and overdue are unmeasured. Up to 20 per page.",
+    readOnly: true,
+    fields: { offset: "Zero-based page offset", id: "Specific meeting" },
+    async run({ offset, id }) {
+      const start = Number(offset ?? 0);
+      if (!Number.isSafeInteger(start) || start < 0) throw Error("Invalid offset");
+      const records = office(await read()).meetings.filter(
+        (m) => m.status === "complete" && m.quality && (!id || m.id === id),
+      );
+      const items = records.slice(start, start + 20).map(score);
+      const measured = records.filter((m) => m.quality?.measured);
+      return {
+        total: records.length,
+        measured: measured.length,
+        met: measured.filter((m) => m.quality?.measured?.met).length,
+        items,
+      };
+    },
+  },
   plenum_status: {
     description:
       "Compact board snapshot. Use view=records for recent activity and review IDs, detail for a meeting or assignment, or seat for follow-ups.",
@@ -92,6 +114,7 @@ export const tools: Record<string, Tool> = {
           halted: s.runtime?.halted ?? false,
           schedule: c.schedule,
           activeSeats: roster(s).length,
+          trackedDecisions: c.meetings.filter((m) => m.quality).length,
           counts: {
             meetings: c.meetings.length,
             messages: s.conversation?.length ?? 0,
@@ -258,6 +281,7 @@ export const tools: Record<string, Tool> = {
     description: "Schedule one bounded local meeting within 24 hours. Reuse key for idempotency.",
     fields: {
       key: "Unique client key",
+      decision: decisionHelp,
       ...projectFields,
       brief: "Decision question",
       mode: "simulation, independent, debate or adversarial",
@@ -272,7 +296,10 @@ export const tools: Record<string, Tool> = {
         guard(s, "queue");
         const seats = f.seats?.split(",").map((n) => n.trim()) ?? roster(s).map((r) => r.name);
         if (!f.key || seats.length > policy(s).seats) throw Error("Check seats and key");
+        const decision = specification(f.decision);
+        if (decision && f.mode !== "independent") throw Error("Use independent mode");
         return enqueue(s, {
+          ...(decision ? { decision } : {}),
           key: `local:${f.key}`,
           topic: projectTopic(f),
           mode: f.mode ?? "",
@@ -291,11 +318,12 @@ export const tools: Record<string, Tool> = {
     fields: {
       ...projectFields,
       brief: "Decision to assess",
+      decision: decisionHelp,
       mode: "independent, adversarial, debate or simulation",
       seats: "Comma-separated exact active names (two or more)",
     },
     required: ["brief", "mode"],
-    async run({ brief, mode, seats, stage, purpose }) {
+    async run({ brief, mode, seats, stage, purpose, decision }) {
       if (!brief || brief.length > 1800 || !mode) throw Error("Invalid brief");
       await convene(
         projectTopic({ brief, ...(stage ? { stage } : {}), ...(purpose ? { purpose } : {}) }),
@@ -303,6 +331,9 @@ export const tools: Record<string, Tool> = {
         false,
         undefined,
         seats?.split(",").map((n) => n.trim()),
+        false,
+        undefined,
+        specification(decision),
       );
       return office(await read()).meetings[0];
     },
@@ -327,6 +358,7 @@ export const tools: Record<string, Tool> = {
     description:
       "Queue a director action. Never ask for a key in chat. Director must inspect and confirm in a local terminal. Use separate approve and execute reviews.",
     fields: {
+      decision: `For op=investigation only. ${decisionHelp}`,
       label: "Objective label",
       unit: "Measurement unit",
       baseline: "Starting metric",

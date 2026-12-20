@@ -59,6 +59,45 @@ export default async function Home() {
                 </small>
                 {m.status === "complete" && (
                   <>
+                    {m.quality && (
+                      <section>
+                        <h3>Decision · {m.quality.selected}</h3>
+                        <p>
+                          {m.quality.reasons.length
+                            ? `Escalated · ${m.quality.reasons.join(", ")}`
+                            : "Evidence exchange resolved the decision"}
+                        </p>
+                        {m.quality.director.length > 0 && (
+                          <p>Director review · {m.quality.director.join(", ")}</p>
+                        )}
+                        <p>
+                          {m.quality.spec.metric} · {m.quality.spec.direction}{" "}
+                          {m.quality.spec.target} · due {m.quality.due.slice(0, 10)}
+                        </p>
+                        <p>
+                          {m.quality.measured
+                            ? `${m.quality.measured.met ? "Met" : "Missed"} · ${m.quality.measured.value} · ${m.quality.measured.evidence}`
+                            : Date.now() > Date.parse(m.quality.due)
+                              ? "Overdue · unmeasured"
+                              : "Pending measurement"}
+                        </p>
+                        {m.original?.map((p) => (
+                          <p key={p.name}>
+                            {p.name} · {p.ballot?.choice} →{" "}
+                            {m.exchange?.find((x) => x.name === p.name)?.ballot?.choice} →{" "}
+                            {m.positions.find((x) => x.name === p.name)?.ballot?.choice}
+                          </p>
+                        ))}
+                      </section>
+                    )}
+                    {m.exchange?.map((p) => (
+                      <details key={`exchange-${p.name}`}>
+                        <summary>
+                          {p.name} · After exchange · {p.ballot?.concern}
+                        </summary>
+                        <p>{p.text}</p>
+                      </details>
+                    ))}
                     {m.original?.map((p) => (
                       <details key={`first-${p.name}`}>
                         <summary>{p.name} · Initial finding</summary>

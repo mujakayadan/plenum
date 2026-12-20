@@ -1,14 +1,29 @@
 import { randomUUID } from "node:crypto";
 import { escalations, scorecard } from "./board.ts";
+import {
+  type Ballot,
+  ballot,
+  chairAnswer,
+  chairPrompt,
+  type DecisionSpec,
+  type Quality,
+  quality,
+} from "./decision.ts";
 import { report } from "./finance.ts";
 import { assignments, calendar, initiative } from "./initiative.ts";
-import { assess, peerRound } from "./judgment.ts";
+import { assess, ballotPrompt, exchangeRound, peerRound } from "./judgment.ts";
 import { edit, type Ledger, log, read } from "./ledger.ts";
 import { chairFor, contextFor } from "./operations.ts";
 import { guard, policy } from "./policy.ts";
 import { available, defaultSeats, modelFor, roles, roster } from "./roles.ts";
 import { opinion, type Proposal, recordTasks, taskFormat } from "./tasks.ts";
-export type Position = { tasks?: Proposal[]; name: string; model: string; text: string };
+export type Position = {
+  ballot?: Ballot;
+  tasks?: Proposal[];
+  name: string;
+  model: string;
+  text: string;
+};
 export type Usage = {
   id: string;
   seat: string;
@@ -18,6 +33,8 @@ export type Usage = {
   output?: number;
 };
 export type Meeting = {
+  exchange?: Position[];
+  quality?: Quality;
   project?: import("./initiative.ts").ProjectReview;
   sources?: import("./evidence.ts").Source[];
   usage?: Usage[];
@@ -113,6 +130,7 @@ export async function deliberate(
   seats: readonly string[] = defaultSeats,
   chairName = "Operations",
   full = seats === defaultSeats,
+  spec?: DecisionSpec,
 ) {
   const participants = assignments(
     roles.filter((r) => seats.includes(r.name)).map((r) => r.name),
@@ -136,7 +154,14 @@ export async function deliberate(
             " while tracking " +
             r.counter +
             ". Give your position, evidence, assumptions, prediction with horizon, dissent, next owner and review trigger. Return only JSON with text and tasks. " +
-            taskFormat;
+            taskFormat +
+            (spec ? ` ${ballotPrompt(spec)}` : "");
+          if (spec) {
+            const raw = await ask(r.name, mandate, JSON.stringify({ brief, spec }));
+            const p = opinion(raw);
+            assess(p.text);
+            return { name: r.name, ...p, ballot: ballot(spec, JSON.parse(raw.text)) };
+          }
           return {
             name: r.name,
             ...(mode === "simulation"
@@ -159,6 +184,38 @@ export async function deliberate(
       review: "",
     };
   if (!(await active())) throw Error("Meeting paused");
+  if (spec) {
+    const checked: Ask = async (...args) => {
+      if (!(await active())) throw Error("Meeting paused");
+      return ask(...args);
+    };
+    const result = await exchangeRound(spec, positions, brief, checked);
+    const answer = chairAnswer(
+      (
+        await checked(
+          "Chair",
+          chairPrompt,
+          JSON.stringify({
+            brief,
+            spec,
+            initial: positions,
+            exchange: result.exchange,
+            final: result.positions,
+            challenges: result.round?.challenges,
+          }),
+        )
+      ).text,
+    );
+    return {
+      positions: result.positions,
+      original: positions,
+      exchange: result.exchange,
+      quality: quality(spec, positions, result.exchange, result.positions, answer.selected),
+      review: result.reasons.join(", ") || "No escalation triggered",
+      summary: answer.summary,
+      ...(result.round ? { challenges: result.round.challenges } : {}),
+    };
+  }
   if (full) for (const p of positions) assess(p.text);
   const revealed = JSON.stringify({ brief, positions });
   const review =
@@ -230,7 +287,9 @@ export async function convene(
   invited?: string[],
   hostedConsent = false,
   jobId?: string,
+  spec?: DecisionSpec,
 ) {
+  if (spec && mode !== "independent") throw Error("Use independent mode for a tracked decision");
   if (!["simulation", "independent", "adversarial", "debate"].includes(mode))
     throw Error("Invalid meeting mode");
   if (hostedConsent && (scheduled || mode === "simulation"))
@@ -382,6 +441,7 @@ export async function convene(
       seats,
       chair,
       full,
+      spec,
     );
     await edit((s) => {
       const c = office(s),

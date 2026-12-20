@@ -9,6 +9,7 @@ const runtime = [
   "investigation",
   "initiative",
   "judgment",
+  "decision",
   "tasks",
   "swarm",
   "visibility",

@@ -1,7 +1,15 @@
 import { randomUUID } from "node:crypto";
+import {
+  ballot,
+  type DecisionSpec,
+  decisionHelp,
+  escalation,
+  quality,
+  specification,
+} from "./decision.ts";
 import { inspect, pin, type Reference, type Source, scope } from "./evidence.ts";
 import { assignments, type ProjectReview, project, projectFields } from "./initiative.ts";
-import { assess, objection, reviseFormat, slate } from "./judgment.ts";
+import { assess, ballotPrompt, objection, reviseFormat, slate } from "./judgment.ts";
 import { digest, edit, type Ledger, log, read } from "./ledger.ts";
 import { office, type Position, type Usage } from "./meet.ts";
 import { coaching } from "./operations.ts";
@@ -13,6 +21,7 @@ import { proposals, recordTasks, taskFormat } from "./tasks.ts";
 import { origins, visibility } from "./visibility.ts";
 
 type Dossier = {
+  exchange?: Position;
   challenge?: string;
   revised?: Position;
   operator?: string;
@@ -22,6 +31,7 @@ type Dossier = {
   report?: Position;
 };
 export type Investigation = {
+  decision?: DecisionSpec;
   project: ProjectReview;
   id: string;
   brief: string;
@@ -85,6 +95,7 @@ export async function open(
   job?: { id: string; binding: string },
   operators?: string[],
   options: {
+    decision?: string | undefined;
     stage?: string | undefined;
     purpose?: string | undefined;
     signals?: string | undefined;
@@ -94,6 +105,7 @@ export async function open(
   if (!brief.trim() || brief.length > 1800) throw Error("Supply a brief");
   if (!job && !operators && actor.getStore()?.startsWith("operator:"))
     throw Error("Supply registered operators for each seat");
+  const spec = specification(options.decision);
   const initial = await read();
   check(initial, seats);
   const version = policy(initial).version;
@@ -147,6 +159,7 @@ export async function open(
 
     const record: Investigation = {
       project: review,
+      ...(spec ? { decision: spec } : {}),
       version: policy(s).version,
       id: randomUUID(),
       brief,
@@ -170,10 +183,12 @@ export async function open(
       brief,
       sources,
       project: review,
+      ...(spec ? { decision: spec } : {}),
       assignments: assignments(seats, full).map((a, i) => ({
         ...a,
+        ...(spec ? { inquiry: `${a.inquiry} ${ballotPrompt(spec)}` } : {}),
         lessons: coaching(s, a.name),
-        ...(full ? { challengeTarget: seats[(i + 1) % seats.length], reviseFormat } : {}),
+        ...(full || spec ? { challengeTarget: seats[(i + 1) % seats.length], reviseFormat } : {}),
       })),
     };
   });
@@ -242,6 +257,25 @@ export async function evidence(id: string, seat: string, f: Fields, job?: string
   }
   throw Error("Evidence unavailable");
 }
+function phase(record: Investigation) {
+  const original = record.seats.flatMap((d) => (d.report ? [d.report] : []));
+  const exchange = record.seats.flatMap((d) => (d.exchange ? [d.exchange] : []));
+  const waiting = !!record.decision && exchange.length !== record.seats.length;
+  const reasons =
+    record.decision && !waiting ? escalation(record.decision, original, exchange) : [];
+  const debate = record.decision ? reasons.length > 0 : record.project.full;
+  const next =
+    record.stage === "collecting"
+      ? "submit"
+      : waiting
+        ? "reconsider"
+        : debate && !record.seats.every((d) => d.challenge)
+          ? "challenge"
+          : debate && !record.seats.every((d) => d.revised)
+            ? "revise"
+            : "close";
+  return { next, reasons, debate, original, exchange };
+}
 export async function submit(
   id: string,
   seat: string,
@@ -250,20 +284,19 @@ export async function submit(
   tasks: string,
   job?: string,
   revise = false,
+  fields: Fields = {},
 ) {
   return edit((s) => {
     const record = current(s, id, job),
       d = record.seats.find((r) => r.name === seat);
     if (d?.operator && actor.getStore() !== `operator:${d.operator}`)
       throw Error("Seat belongs to another operator");
+    const reconsider = fields.action === "reconsider";
+    const step = revise ? "revise" : reconsider ? "reconsider" : "submit";
     if (
       !d ||
-      (revise
-        ? !record.project.full ||
-          record.stage !== "revealed" ||
-          d.revised ||
-          !record.seats.every((s) => s.challenge)
-        : d.report || record.stage !== "collecting") ||
+      phase(record).next !== step ||
+      (revise ? d.revised : reconsider ? d.exchange : d.report) ||
       !text.trim() ||
       text.length > 4000
     )
@@ -280,13 +313,22 @@ export async function submit(
       record.sources.some((src) => !refs.some((r) => r[1] === src.name))
     )
       throw Error("Cite a read line in each repository as [alias:path:line]");
-    if (record.project.full) assess(text, revise);
-    const position = { name: seat, text, model, tasks: proposals(JSON.parse(tasks)) };
+    if (record.project.full || record.decision) assess(text, revise);
+    const position = {
+      name: seat,
+      text,
+      model,
+      tasks: proposals(JSON.parse(tasks)),
+      ...(record.decision
+        ? { ballot: ballot(record.decision, { choice: fields.choice, concern: fields.concern }) }
+        : {}),
+    };
     if (revise) d.revised = position;
+    else if (reconsider) d.exchange = position;
     else d.report = position;
     if (record.seats.every((r) => r.report)) record.stage = "revealed";
-    log(s, `Investigation ${revise ? "revised" : "sealed"} · ${seat} · ${id}`);
-    return { id, stage: record.stage };
+    log(s, `Investigation ${step} · ${seat} · ${id}`);
+    return { id, stage: record.stage, ...(record.decision ? { next: phase(record).next } : {}) };
   });
 }
 export async function challenge(id: string, seat: string, text: string, job?: string) {
@@ -294,7 +336,7 @@ export async function challenge(id: string, seat: string, text: string, job?: st
     const record = current(s, id, job);
     const d = record.seats.find((r) => r.name === seat);
     if (
-      !record.project.full ||
+      phase(record).next !== "challenge" ||
       record.stage !== "revealed" ||
       !d ||
       d.challenge ||
@@ -318,17 +360,37 @@ export async function reveal(id: string, job?: string) {
   if (record.stage !== "revealed") throw Error("Positions are sealed");
   return record.seats.map((s) => s.report);
 }
+export async function routing(id: string) {
+  const record = current(await read(), id);
+  if (!record.decision || record.stage !== "revealed") throw Error("Decision not ready");
+  const { next, reasons, exchange } = phase(record);
+  return {
+    next,
+    reasons,
+    decision: record.decision,
+    ...(next === "reconsider" ? {} : { exchange }),
+  };
+}
 export async function feedback(id: string) {
   const record = current(await read(), id);
   if (record.stage !== "revealed" || !record.seats.every((s) => s.challenge))
     throw Error("Peer objections sealed");
   return {
     challenges: challenges(record),
-    proposals: slate(record.seats.flatMap((s) => (s.report ? [s.report] : []))),
-    revised: record.seats.flatMap((s) => (s.revised ? [s.revised] : [])),
+    proposals: slate(record.decision ? phase(record).exchange : phase(record).original),
+    revised:
+      record.decision && !record.seats.every((s) => s.revised)
+        ? []
+        : record.seats.flatMap((s) => (s.revised ? [s.revised] : [])),
   };
 }
-export async function finish(id: string, review: string, summary: string, job?: string) {
+export async function finish(
+  id: string,
+  review: string,
+  summary: string,
+  job?: string,
+  selected = "",
+) {
   return edit((s) => {
     const record = current(s, id, job);
     if (
@@ -340,10 +402,13 @@ export async function finish(id: string, review: string, summary: string, job?: 
     )
       throw Error("Require all reports, challenge and synthesis");
     const seats = record.seats.map((r) => r.name);
-    const original = record.seats.flatMap((r) => (r.report ? [r.report] : []));
-    const positions = record.project.full
+    const { original, exchange, debate, next } = phase(record);
+    if (next !== "close") throw Error("Require all exchanges, challenges and revisions");
+    const positions = debate
       ? record.seats.flatMap((r) => (r.revised ? [r.revised] : []))
-      : original;
+      : record.decision
+        ? exchange
+        : original;
     if (positions.length !== seats.length) throw Error("Require peer challenges and revisions");
     const c = office(s);
     c.meetings.unshift({
@@ -355,7 +420,14 @@ export async function finish(id: string, review: string, summary: string, job?: 
       chair: job ? "Local chair" : "Harness chair",
       seats,
       sealed: seats,
-      ...(record.project.full ? { original, challenges: challenges(record) } : {}),
+      ...(debate ? { original, challenges: challenges(record) } : {}),
+      ...(record.decision
+        ? {
+            original,
+            exchange,
+            quality: quality(record.decision, original, exchange, positions, selected),
+          }
+        : {}),
       positions,
       review,
       summary,
@@ -376,13 +448,17 @@ export async function finish(id: string, review: string, summary: string, job?: 
 }
 export const investigate: Tool = {
   description:
-    "Open a scoped Git review. Give each seat its own context. List and read committed evidence, submit cited findings, reveal after quorum, then for full reviews challenge the assigned peer, fetch feedback and revise before close. No arbitrary paths or commands.",
+    "Open a scoped Git review. Give each seat its own context. List and read committed evidence, submit cited findings, reveal after quorum, then use reconsider and route for tracked decisions. Challenge the assigned peer, fetch feedback and revise when routed or during full untracked reviews. No arbitrary paths or commands.",
   fields: {
     ...projectFields,
+    decision: decisionHelp,
+    choice: "Listed option on submit, reconsider and revise",
+    concern: "clear, uncertain or block",
+    selected: "Chair recommendation on tracked close",
     signals: "github for read-only metadata and aggregate traffic via Tickit",
     event: "release, feedback, incident or competitor for an approved event plan",
     action:
-      "probe, scan, event, open, list, read, submit, reveal, challenge, feedback, revise or close",
+      "probe, scan, event, open, list, read, submit, reveal, reconsider, route, challenge, feedback, revise or close",
     brief: "Decision question",
     repos: "Comma-separated registered Git aliases",
     seats: "Omit for all active executives. Specify names for a focused committee",
@@ -477,8 +553,20 @@ export const investigate: Tool = {
         case "read":
           if (!f.path) throw Error("Select a path");
           return evidence(id, seat, f);
+        case "route":
+          return await routing(id);
+        case "reconsider":
         case "submit":
-          return await submit(id, seat, f.text ?? "", "Harness attribution", f.tasks ?? "");
+          return await submit(
+            id,
+            seat,
+            f.text ?? "",
+            "Harness attribution",
+            f.tasks ?? "",
+            undefined,
+            false,
+            f,
+          );
         case "challenge":
           return challenge(id, seat, f.text ?? "");
         case "feedback":
@@ -492,11 +580,12 @@ export const investigate: Tool = {
             f.tasks ?? "",
             undefined,
             true,
+            f,
           );
         case "reveal":
           return await reveal(id);
         case "close":
-          return await finish(id, f.review ?? "", f.summary ?? "");
+          return await finish(id, f.review ?? "", f.summary ?? "", undefined, f.selected);
         default:
           throw Error("Unknown investigation operation");
       }
@@ -504,6 +593,8 @@ export const investigate: Tool = {
       if (
         [
           "submit",
+          "reconsider",
+          "route",
           "challenge",
           "feedback",
           "revise",

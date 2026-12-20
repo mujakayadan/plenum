@@ -7,10 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { confirm, preview, request } from "./control.ts";
+import { specification } from "./decision.ts";
 import { duePlan } from "./inquiry-worker.ts";
 import { investigate } from "./investigation.ts";
 import { digest, edit, read, root } from "./ledger.ts";
-import { office } from "./meet.ts";
+import { deliberate, office } from "./meet.ts";
 import { command, schedule, tick } from "./runtime.ts";
 
 const finding = `Need: New contributors need a verified first run [first:README.md:1]
@@ -412,3 +413,157 @@ it("requires distinct options, peer quorum and cited revisions before a full dec
   await run(close);
   expect(office(await read()).meetings[0]?.positions[0]?.text).toBe(revision);
 });
+
+const tracked = JSON.stringify({
+  choices: ["guide", "workshop"],
+  metric: "Independent repeats",
+  target: 2,
+  direction: "at-least",
+  days: 14,
+  risk: "routine",
+});
+it("seals exchanges, routes convergence and measures only director-confirmed outcomes", async () => {
+  const run = investigate.run;
+  const { id } = (await run({
+    action: "open",
+    brief: "Decide",
+    repos: "first",
+    seats: spec.seats,
+    decision: tracked,
+  })) as { id: string };
+  const base = {
+    id,
+    text: finding,
+    choice: "guide",
+    concern: "clear",
+    tasks: "[]",
+    seat: "Product",
+  };
+  const close = {
+    id,
+    action: "close",
+    summary: "Use guide",
+    review: "Considered risk",
+    selected: "guide",
+  };
+  for (const seat of ["Product", "Engineering"]) {
+    await run({ id, seat, action: "read", repo: "first", path: "README.md" });
+    await run({
+      ...base,
+      seat,
+      action: "submit",
+      choice: seat === "Product" ? "guide" : "workshop",
+    });
+  }
+  await expect(run(close)).rejects.toThrow("exchanges");
+  const after = { ...base, action: "reconsider" };
+  await expect(run({ ...after, choice: "fake" })).rejects.toThrow("listed");
+  await run(after);
+  await expect(run(after)).rejects.toThrow("duplicate");
+  expect(await run({ action: "route", id })).not.toHaveProperty("exchange");
+  await run({ ...after, seat: "Engineering" });
+  expect(await run({ action: "route", id })).toMatchObject({ next: "close", reasons: [] });
+  await expect(run({ ...base, action: "challenge" })).rejects.toThrow();
+  await expect(run({ ...close, selected: "invalid" })).rejects.toThrow("listed");
+  await run(close);
+  const report = async () => tools.plenum_quality?.run({ id });
+  expect(await report()).toMatchObject({
+    measured: 0,
+    items: [{ initial: { guide: 1, workshop: 1 }, exchange: { guide: 2 }, status: "pending" }],
+  });
+  const ticket = await request({
+    op: "outcome",
+    id,
+    result: "Verified repeats",
+    value: "2",
+    evidence: "Study record",
+  });
+  expect(await report()).toMatchObject({ measured: 0 });
+  await confirm(ticket.id, digest(await preview(ticket.id)), key);
+  expect(await report()).toMatchObject({ measured: 1, met: 1, items: [{ status: "met" }] });
+});
+it("executes a tracked scheduled investigation with escalation and named peer replies", async () => {
+  vi.stubEnv("EVP_MODEL", "fixture");
+  vi.stubEnv("EVP_ADAPTER", "ollama");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init: RequestInit) => {
+      const msgs = JSON.parse(String(init.body)).messages;
+      const x = JSON.parse(msgs[1].content);
+      const report = { text: finding, choice: "guide", concern: "clear", tasks: [] };
+      const result = x.history
+        ? x.history.length === 1
+          ? { action: "read", repo: "first", path: "README.md" }
+          : { ...report, action: "submit" }
+        : x.final
+          ? { selected: "guide", summary: "Review with director" }
+          : x.target
+            ? "How will the walkthrough remain accurate?"
+            : x.peer
+              ? { ...report, text: revision }
+              : { ...report, concern: "uncertain" };
+      return Response.json({
+        message: { content: typeof result === "string" ? result : JSON.stringify(result) },
+      });
+    }),
+  );
+  const ticket = await request({
+    op: "investigation",
+    schedule: "once",
+    seats: spec.seats,
+    brief: "Prioritize",
+    repos: "first",
+    decision: tracked,
+  });
+  await confirm(ticket.id, digest(await preview(ticket.id)), key);
+  await tick("worker");
+  const m = office(await read()).meetings[0];
+  expect(m?.quality).toMatchObject({ selected: "guide", director: [] });
+  expect(m?.quality?.reasons).toHaveLength(2);
+  expect(m?.challenges?.[0]).toMatchObject({ name: "Engineering", target: "Product" });
+  expect(m?.positions[0]?.text).toBe(revision);
+}, 30000);
+
+it.each(["clear", "split", "material", "block"])(
+  "routes %s meetings using sealed reports",
+  async (condition) => {
+    const spec = specification(
+      condition === "material" ? tracked.replace("routine", "material") : tracked,
+    );
+    let objections = 0;
+    const outcome = await deliberate(
+      "independent",
+      "Prioritize",
+      async (name, _prompt, brief) => {
+        const x = JSON.parse(brief);
+        if (x.target) {
+          objections++;
+          return { model: "fixture", text: "How will the walkthrough remain accurate?" };
+        }
+        if (x.original && !x.peer) expect(x.original).toHaveLength(2);
+        const answer = x.final
+          ? { selected: "guide", summary: "Pilot" }
+          : {
+              text: x.peer ? revision : finding,
+              tasks: [],
+              choice:
+                condition === "split" && x.original && !x.peer && name === "Product"
+                  ? "workshop"
+                  : "guide",
+              concern: condition === "block" && !x.original ? "block" : "clear",
+            };
+        return { model: "fixture", text: JSON.stringify(answer) };
+      },
+      async () => true,
+      ["Engineering", "Product"],
+      "Operations",
+      false,
+      spec,
+    );
+    expect(objections).toBe(condition === "clear" ? 0 : 2);
+    if (!("quality" in outcome)) throw Error("Missing quality record");
+    expect(Boolean(outcome.quality.director.length)).toBe(
+      ["material", "block"].includes(condition),
+    );
+  },
+);

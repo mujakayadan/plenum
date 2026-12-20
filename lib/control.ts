@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { objective } from "./board.ts";
 import { codexAsk } from "./codex.ts";
+import { measure } from "./decision.ts";
 import { dispatch, providerFor } from "./dispatch.ts";
 import { postEntry, usd } from "./finance.ts";
 import { authorize, decide } from "./gate.ts";
@@ -38,6 +39,8 @@ const decisions = ["approve", "reject", "execute", "revoke", "suspend", "termina
 export async function request(fields: Record<string, string>) {
   const f = form(fields),
     op = field(f, "op");
+  if (fields.decision !== undefined && op !== "investigation")
+    throw Error("Decision specification requires investigation");
   if (
     ![
       ...decisions,
@@ -252,9 +255,10 @@ async function apply(f: FormData, key: string, version: number) {
         const job = s.runtime?.jobs.find((j) => j.meeting === meeting.id && j.state === "running");
         if (job) command(s, "cancel", job.id);
         else meeting.status = "paused";
-      } else if (op === "outcome" && !meeting.outcome && meeting.status === "complete")
+      } else if (op === "outcome" && !meeting.outcome && meeting.status === "complete") {
+        if (meeting.quality) measure(meeting.quality, f);
         meeting.outcome = field(f, "result", 1600);
-      else throw Error();
+      } else throw Error();
       log(s, `${op} · ${meeting.id}`);
     } else {
       decide(s, field(f, "id"), field(f, "digest"), op, key);
