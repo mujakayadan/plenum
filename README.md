@@ -48,9 +48,11 @@ The MCP server runs independently of the dashboard. Register node with the absol
 | plenum_investigate | Probe Git access, scan GitHub visibility, signal an approved event, open a pinned review, list and read evidence, seal cited positions and close after challenge |
 | plenum_meet | Run isolated local opinions or an explicit scripted simulation |
 | plenum_assign | Propose internal work with criteria, deadline, dependency and USD estimate |
-| plenum_quality | Inspect votes by round, escalation reasons, director flags, due dates and measured outcomes |
+| plenum_quality | Inspect votes, escalation, director flags and outcomes. Supply id for a LaTeX paper draft |
 | plenum_review | Queue a human decision without sending a key through MCP |
 | plenum_hr | Search the optional Agora catalog for explicitly listed profiles and roles |
+
+Experiment reports default to research papers in `papers/<slug>/` in the code repository. See [experiment reporting](docs/runbook.md#experiment-reporting) for draft generation and review.
 
 Try “Use Plenum to identify who should assess a launch, then explain the competing metrics.” A shared conversation is a simulation. A harness report is attributed by the caller. It cannot substitute for a sealed opinion or approval. Set EVP_MODEL and choose EVP_ADAPTER=ollama or EVP_ADAPTER=openai for a compatible loopback server. The chair synthesizes after every seat responds. Adversarial mode adds a challenger. Local debate mode gives each seat an isolated reply before synthesis.
 

@@ -69,7 +69,7 @@ export function enqueue(
     !spec.key ||
     spec.key.length > 120 ||
     !spec.topic.trim() ||
-    spec.topic.length > 1800 ||
+    spec.topic.length > (spec.kind === "meeting" ? 4096 : 1800) ||
     !["simulation", "adversarial", "debate", "independent"].includes(spec.mode)
   )
     throw Error("Invalid job");

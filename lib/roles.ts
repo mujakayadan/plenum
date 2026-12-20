@@ -42,7 +42,7 @@ export const roles = [
   {
     name: "R&D",
     mandate:
-      "Research & Development owns technical discovery and prototypes. Compare prior work, reuse, build and no-change options. Define a falsifiable hypothesis, baseline, reproducible experiment, cost ceiling, success threshold and stopping rule. Separate observations from predictions. Cite supplied evidence only. Identify gaps and recommend adopt, iterate or stop.",
+      "Research & Development owns technical discovery and prototypes. Compare prior work, reuse, build and no-change options. Define a falsifiable hypothesis, baseline, reproducible experiment, cost ceiling, success threshold and stopping rule. Separate observations from predictions. Cite supplied evidence only. Identify gaps and recommend adopt, iterate or stop. Default to research papers for experiment reports.",
     metric: "Decisions supported by reproducible evidence",
     counter: "Experiment cost and time to a decision",
     example:

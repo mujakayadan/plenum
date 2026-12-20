@@ -8,6 +8,7 @@ import { investigate } from "./investigation.ts";
 import { edit, org, read } from "./ledger.ts";
 import { convene, office } from "./meet.ts";
 import { chairFor, operations, performance } from "./operations.ts";
+import { paper } from "./paper.ts";
 import { guard, policy } from "./policy.ts";
 import { available, roster } from "./roles.ts";
 import type { Tool } from "./rpc.ts";
@@ -17,8 +18,8 @@ import { proposals, recordTasks, taskFormat, taskList } from "./tasks.ts";
 function projectTopic(f: { brief?: string; stage?: string; purpose?: string }) {
   const brief = f.brief ?? "";
   if (!brief.trim() || brief.length > 1800) throw Error("Supply a brief");
-  if (!f.stage && !f.purpose && !broad(brief)) return brief;
   const goals = project(brief, f.stage, f.purpose);
+  if (!f.stage && !f.purpose && !broad(brief) && !goals.reporting) return brief;
   return `${brief}\nProject goals ${JSON.stringify(goals)}`;
 }
 const defaults: Record<string, string[]> = {
@@ -75,7 +76,7 @@ export const tools: Record<string, Tool> = {
   },
   plenum_quality: {
     description:
-      "Tracked recommendations and director-confirmed outcomes. Pending and overdue are unmeasured. Up to 20 per page.",
+      "Tracked recommendations and director-confirmed outcomes. Pending and overdue are unmeasured. Up to 20 per page. Supply id for the LaTeX research paper draft.",
     readOnly: true,
     fields: { offset: "Zero-based page offset", id: "Specific meeting" },
     async run({ offset, id }) {
@@ -87,6 +88,7 @@ export const tools: Record<string, Tool> = {
       const items = records.slice(start, start + 20).map(score);
       const measured = records.filter((m) => m.quality?.measured);
       return {
+        ...(id && start === 0 && records[0] ? { paper: paper(records[0]) } : {}),
         total: records.length,
         measured: measured.length,
         met: measured.filter((m) => m.quality?.measured?.met).length,

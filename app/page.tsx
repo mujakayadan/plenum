@@ -2,6 +2,7 @@ import Link from "next/link";
 import { org, read } from "@/lib/ledger";
 import { office } from "@/lib/meet";
 import { chairFor, operations } from "@/lib/operations";
+import { paper } from "@/lib/paper";
 import { roster } from "@/lib/roles";
 import { taskList } from "@/lib/tasks";
 import { MapView } from "./map";
@@ -62,6 +63,12 @@ export default async function Home() {
                     {m.quality && (
                       <section>
                         <h3>Decision · {m.quality.selected}</h3>
+                        <a
+                          download="main.tex"
+                          href={`data:application/x-tex;charset=utf-8,${encodeURIComponent(paper(m))}`}
+                        >
+                          Download internal research draft (LaTeX)
+                        </a>
                         <p>
                           {m.quality.reasons.length
                             ? `Escalated · ${m.quality.reasons.join(", ")}`

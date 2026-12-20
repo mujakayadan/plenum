@@ -467,6 +467,10 @@ it("seals exchanges, routes convergence and measures only director-confirmed out
   await expect(run({ ...close, selected: "invalid" })).rejects.toThrow("listed");
   await run(close);
   const report = async () => tools.plenum_quality?.run({ id });
+  expect(await tools.plenum_quality?.run({})).not.toHaveProperty("paper");
+  expect(await report()).toMatchObject({
+    paper: expect.stringContaining("No measurement is available"),
+  });
   expect(await report()).toMatchObject({
     measured: 0,
     items: [{ initial: { guide: 1, workshop: 1 }, exchange: { guide: 2 }, status: "pending" }],
@@ -480,7 +484,13 @@ it("seals exchanges, routes convergence and measures only director-confirmed out
   });
   expect(await report()).toMatchObject({ measured: 0 });
   await confirm(ticket.id, digest(await preview(ticket.id)), key);
-  expect(await report()).toMatchObject({ measured: 1, met: 1, items: [{ status: "met" }] });
+  expect(await report()).toMatchObject({
+    measured: 1,
+    met: 1,
+    items: [{ status: "met" }],
+    paper: expect.stringContaining("result met the registered target"),
+  });
+  expect(await report()).toMatchObject({ paper: expect.not.stringContaining("Study record") });
 });
 it("executes a tracked scheduled investigation with escalation and named peer replies", async () => {
   vi.stubEnv("EVP_MODEL", "fixture");

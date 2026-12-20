@@ -1,3 +1,4 @@
+import { experimentReport } from "./paper.ts";
 import { roles } from "./roles.ts";
 
 const goals = {
@@ -29,6 +30,10 @@ export function project(brief: string, stage?: string, purpose?: string) {
     throw Error("Choose distinct supported purposes");
   return {
     stage: phase,
+    ...(purposes.includes("research") ||
+    /\b(experiments?|pilots?|studies|study|benchmarks?|evaluations?)\b/i.test(brief)
+      ? { reporting: experimentReport }
+      : {}),
     objective:
       phase === "build"
         ? "Define beneficiaries, validate need and design a first-use and discovery experiment before launch. Do not invent existing traffic."

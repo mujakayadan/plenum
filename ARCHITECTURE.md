@@ -118,6 +118,8 @@ Use disposable data for tests. Run pnpm run check, pnpm build and pnpm run smoke
 
 ## 15. Cost
 
+Experiment reports default to research papers. The Observatory, CLI and per-decision quality query render a LaTeX draft on demand from structured fields without running a TeX engine. Batch queries omit manuscripts.
+
 A tracked decision binds alternatives, risk, metric, threshold and horizon at intake. After quorum each reviewer privately reconsiders the same first reports. The router requires objections and responses for material risk, a split or uncertainty after exchange, or any initial or exchange block. The ledger preserves all ballots and director flags. Director confirmation binds one observation and its evidence to the closed decision. Only measured decisions enter the observed denominator.
 
 Each untracked live round uses one call per seat plus a chair and optional challenger. Debate adds one reply per seat after a challenge. Hosted rounds may consume plan usage. Unknown token counts stay unmeasured.

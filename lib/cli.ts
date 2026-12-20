@@ -119,10 +119,23 @@ async function run() {
     }
     return { id, decision: command };
   }
+  if (command === "paper") {
+    const id = args[0];
+    if (!id || args.length !== 1) throw Error("Supply a tracked meeting ID");
+    const report = await permit(true, async () => tools.plenum_quality?.run({ id }));
+    if (
+      !report ||
+      typeof report !== "object" ||
+      !("paper" in report) ||
+      typeof report.paper !== "string"
+    )
+      throw Error("A completed tracked decision is required");
+    return report.paper;
+  }
   const task = tools[command === "admin-review" ? "plenum_review" : `plenum_${command}`];
   if (!task)
     throw Error(
-      "Choose tasks, quality, economics, investigate, admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
+      "Choose tasks, quality, paper, economics, investigate, admin-review, status, cabinet, queue, keygen, endorse, verify, doctor, migrate, backup, restore, meet, assign, report, review, hr, init, confirm or decline",
     );
   const fields: Record<string, string> = {};
   for (const arg of args) {
@@ -138,7 +151,9 @@ async function run() {
   return permit(!!task.readOnly, () => task.run(fields));
 }
 try {
-  print(await run());
+  const result = await run();
+  if (command === "paper" && typeof result === "string") process.stdout.write(result);
+  else print(result);
 } catch (e) {
   console.error(
     e instanceof Error && !("code" in e) && !(e instanceof SyntaxError)
