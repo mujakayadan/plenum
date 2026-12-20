@@ -34,15 +34,15 @@ pnpm run observe
 
 Run `pnpm run worker` in a second terminal for queued and scheduled meetings. The worker can run while the viewer is closed. Use `pnpm run evp migrate` once per empty destination. SQLite is the default. PostgreSQL, role enrollment, approval policies and restore drills are covered in the [runbook](docs/runbook.md).
 
-The MCP server runs independently of the dashboard. Register node with the absolute path to lib/mcp.ts in any stdio host. For Codex use `codex mcp add plenum -- node /absolute/path/to/plenum/lib/mcp.ts`. Start a fresh session. With LiteMCP on PATH run `pnpm run bundle` to build Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode and Copilot packages. The bundle check exercises their generated stdio entries against one shared disposable investigation. Keep build paths stable and verify installation separately in each host. Choose one registration method per host. Codex native agent TOMLs are in build/codex/.codex/agents. Install the desired files into the host agents directory. Review existing names first.
+The MCP server runs independently of the dashboard. Register node with the absolute path to lib/mcp.ts in any stdio host. For Codex use `codex mcp add plenum -- node /absolute/path/to/plenum/lib/mcp.ts`. Start a fresh session. With LiteMCP on PATH run `pnpm run bundle` to build Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode and Copilot packages. The bundle check exercises their generated stdio entries against one shared disposable investigation. Keep build paths stable and verify installation separately in each host. Choose one registration method per host. The default packages in `build/core/<host>` expose one skill, plenum-core. Fetch charters through plenum_cabinet and pass them to independent generic workers. To install individual agents and role skills run `pnpm run bundle:expanded` and select the desired files in `build/expanded/<host>`. Codex agent TOMLs are in `build/expanded/codex/.codex/agents`. Choose one profile. Building packages leaves separately installed agents untouched.
 
 ## Work from the harness
 
 | Tool | Purpose |
 | --- | --- |
-| plenum_cabinet | Plan a full or focused review with project goals, coverage and suggested read tools |
+| plenum_cabinet | Use scope=focused for two or three active seats, seat=NAME for one charter and scope=full for broad decisions. Pass the selected names as seats when opening a focused review |
 | plenum_tasks | List proposed work, acceptance criteria and assignment results by owner, source or state |
-| plenum_status | Inspect meeting, performance, review and assignment records |
+| plenum_status | Compact counts and three recent meeting previews. Use view=records for recent activity, seat=NAME for follow-ups or detail=ID for a meeting or assignment |
 | plenum_report | Attribute an authorized contribution to a seat in the Observatory |
 | plenum_queue | Submit an idempotent local meeting with a priority, start time and retry limit |
 | plenum_investigate | Probe Git access, scan GitHub visibility, signal an approved event, open a pinned review, list and read evidence, seal cited positions and close after challenge |

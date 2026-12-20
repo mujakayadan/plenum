@@ -224,8 +224,18 @@ it("routes broad requests across every active department and keeps issue reviews
   }
   expect(await route({ brief: "Investigate an MCP timeout" })).toMatchObject({
     scope: "focused",
-    recommended: [{ name: "Engineering", coverage: [] }],
+    recommended: [
+      { name: "Engineering", coverage: [] },
+      { name: "Product", coverage: [] },
+    ],
   });
+  expect(await route({ brief: "Review the launch architecture" })).toMatchObject({ scope: "full" });
+  const focused = (await route({
+    scope: "focused",
+    brief: "launch architecture cost security and marketing",
+  })) as { recommended: unknown[] };
+  expect(focused.recommended).toHaveLength(3);
+  expect(await route({ seat: "Security" })).toMatchObject({ recommended: [{ name: "Security" }] });
   expect(() => project("test", "analyze", "unknown")).toThrow();
   expect(calendar("monthly", new Date("2027-02-01T09:00:00Z"))).toBe(true);
   expect(calendar("quarterly", new Date("2027-02-01T09:00:00Z"))).toBe(false);

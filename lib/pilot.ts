@@ -19,7 +19,7 @@ if (
   throw Error("Select codex, opencode or package-HARNESS");
 if (process.env.PLENUM_DATABASE_URL)
   throw Error("Use an isolated environment without a database URL");
-const entry = resolve("build", target.replace(/^package-/, ""), "lib", "mcp.ts");
+const entry = resolve("build", "core", target.replace(/^package-/, ""), "lib", "mcp.ts");
 const home = await mkdtemp(join(tmpdir(), "plenum-trial-"));
 const dir = join(home, "trial"),
   repos = ["service", "client"],

@@ -34,7 +34,11 @@ const runtime = [
   "research",
 ];
 try {
-  await cp("plugins/plenum", folder, { recursive: true });
+  const expanded = process.argv.includes("--expanded");
+  if (expanded) await cp("plugins/plenum", folder, { recursive: true });
+  else
+    for (const path of [".litemcp", "skills/plenum-core", "mcp.json"])
+      await cp(join("plugins/plenum", path), join(folder, path), { recursive: true });
   await mkdir(join(folder, "lib"), { recursive: true });
   for (const module of runtime)
     await copyFile(`lib/${module}.ts`, join(folder, "lib", `${module}.ts`));
@@ -47,7 +51,7 @@ try {
     "opencode",
     "copilot",
   ]) {
-    const out = join("build", harness);
+    const out = join("build", expanded ? "expanded" : "core", harness);
     if (process.platform === "win32")
       execFileSync(
         "powershell.exe",
@@ -55,7 +59,7 @@ try {
           "-NoProfile",
           "-NonInteractive",
           "-Command",
-          `litemcp compile $env:EVP_SOURCE --to ${harness} --runtime copy --out build/${harness};exit $LASTEXITCODE`,
+          `litemcp compile $env:EVP_SOURCE --to ${harness} --runtime copy --out ${out};exit $LASTEXITCODE`,
         ],
         { env: { ...process.env, EVP_SOURCE: folder }, stdio: "inherit" },
       );

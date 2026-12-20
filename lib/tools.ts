@@ -74,15 +74,40 @@ export const tools: Record<string, Tool> = {
   },
   plenum_status: {
     description:
-      "Read executive activity, costs, work and director review IDs. Use detail for a specific meeting or request.",
+      "Compact board snapshot. Use view=records for recent activity and review IDs, detail for a meeting or assignment, or seat for follow-ups.",
     fields: {
+      view: "summary (default) or records",
       detail: "Exact meeting or assignment ID",
       seat: "Executive follow-up backlog awaiting meeting outcomes",
     },
     readOnly: true,
-    async run({ detail, seat }) {
+    async run({ detail, seat, view }) {
+      if (view && !["summary", "records"].includes(view)) throw Error("Choose summary or records");
       const s = await read(),
         c = office(s);
+      if (!seat && !detail && view !== "records")
+        return {
+          organization: org(),
+          chair: chairFor(s),
+          halted: s.runtime?.halted ?? false,
+          schedule: c.schedule,
+          activeSeats: roster(s).length,
+          counts: {
+            meetings: c.meetings.length,
+            messages: s.conversation?.length ?? 0,
+            requests: s.requests.length,
+            pendingReviews:
+              s.approvals?.filter((a) => a.status === "pending" && a.expires > Date.now()).length ??
+              0,
+          },
+          meetings: c.meetings.slice(0, 3).map(({ id, status, mode, summary }) => ({
+            id,
+            status,
+            mode,
+            summary: summary.slice(0, 160),
+          })),
+          more: "view=records for recent activity, detail=ID for a meeting or assignment, seat=NAME for follow-ups",
+        };
       const work = s.requests.map(({ id, status, terms, digest, draft, review }) => ({
         id,
         status,
@@ -161,28 +186,30 @@ export const tools: Record<string, Tool> = {
     },
     async run({ brief = "", seat, stage, purpose, scope }) {
       if (scope && !["focused", "full"].includes(scope)) throw Error("Choose full or focused");
-      const full =
-        !seat && (scope === "full" || (!scope && (!brief || !!stage || !!purpose || broad(brief))));
+      const full = !seat && (scope === "full" || (!scope && (!brief || !!stage || broad(brief))));
       const s = await read(),
         active = roster(s);
       const matches = active.filter((r) =>
-        seat ? r.name === seat : full || !brief || routing[r.name]?.test(brief),
+        seat ? r.name === seat : full || routing[r.name]?.test(brief),
       );
+      const selected = matches.map((r) => r.name);
+      if (!seat && !full) {
+        selected.splice(3);
+        for (const candidate of ["Product", "Operations", ...active.map((r) => r.name)]) {
+          if (selected.length >= 2) break;
+          const extra = active.find((r) => r.name === candidate);
+          if (extra && !selected.includes(extra.name)) selected.push(extra.name);
+        }
+      }
       return {
         chair: chairFor(s),
         active: active.map((r) => r.name),
         advisoryReadTools: Object.fromEntries(
-          active.map((r) => [r.name, s.capabilities?.[r.name] ?? defaults[r.name] ?? []]),
+          selected.map((name) => [name, s.capabilities?.[name] ?? defaults[name] ?? []]),
         ),
         scope: full ? "full" : "focused",
         project: project(brief, stage, purpose),
-        recommended: assignments(
-          (matches.length || seat
-            ? matches
-            : active.filter((r) => ["Product", "Operations"].includes(r.name))
-          ).map((r) => r.name),
-          full,
-        ),
+        recommended: assignments(selected, full),
         policies: operations(s)
           .notes.filter(
             (n) =>

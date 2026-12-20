@@ -18,6 +18,15 @@ it("routes work and separates harness reporting from privileged changes", async 
     });
     await tools.plenum_report?.run({ from: "HR", to: "Board", text: "Review candidates" });
     expect((await read()).conversation).toHaveLength(1);
+    const status = tools.plenum_status;
+    if (!status) throw Error("Missing status");
+    const snapshot = await status.run({});
+    expect(snapshot).toMatchObject({ counts: { messages: 1 } });
+    expect(JSON.stringify(snapshot)).not.toContain("Review candidates");
+    expect(await status.run({ view: "records" })).toMatchObject({
+      conversation: [{ text: "Review candidates" }],
+    });
+    await expect(status.run({ view: "everything" })).rejects.toThrow("summary or records");
     const { id } = await request({ op: "manage", action: "chair", chair: "Product" });
     const hash = digest(await preview(id));
     await expect(confirm(id, hash, "wrong")).rejects.toThrow();

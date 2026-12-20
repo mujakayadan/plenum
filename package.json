@@ -24,6 +24,7 @@
     "evp": "node lib/cli.ts",
     "smoke": "node lib/smoke.ts",
     "bundle": "node lib/bundle.ts && node lib/verify-bundles.ts",
+    "bundle:expanded": "node lib/bundle.ts --expanded && node lib/verify-bundles.ts --expanded",
     "mcp": "node lib/mcp.ts",
     "observe": "next start -H 127.0.0.1 -p 4310"
   },

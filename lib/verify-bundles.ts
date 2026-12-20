@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { harnessEnv } from "./codex.ts";
@@ -31,7 +31,15 @@ try {
   ];
   let id = "";
   for (const [index, [host, file]] of Object.entries(hosts).entries()) {
-    const path = resolve("build", host);
+    const expanded = process.argv.includes("--expanded");
+    const path = resolve("build", expanded ? "expanded" : "core", host);
+    if (host === "codex") {
+      const skills = await readdir(join(path, "skills"));
+      assert.ok(skills.includes("plenum-core"));
+      assert.equal(skills.filter((name) => name.startsWith("evp-")).length, expanded ? 15 : 0);
+      const config = await readdir(join(path, ".codex"));
+      assert.equal(config.includes("agents"), expanded);
+    }
     const config = JSON.parse(await readFile(join(path, file), "utf8"));
     const entry = (config.mcpServers ?? config.servers ?? config.mcp).plenum;
     const cmd = Array.isArray(entry.command) ? entry.command : [entry.command, ...entry.args];

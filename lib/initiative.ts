@@ -49,9 +49,9 @@ export function broad(brief: string) {
   )
     return false;
   return (
-    /\b(apps?|applications?|projects?|products?|repos?|repositories|repository|startup|company|organization|business|platform|game|website|portfolio|plenum|board|cabinet)\b/i.test(
+    /\b(apps?|applications?|projects?|products?|repos?|repositories|repository|startup|company|organization|business|platform|game|website|portfolio|architecture|launch|board|cabinet)\b/i.test(
       brief,
-    ) || /^\s*(investigate|analy[sz]e|improve|build|assess|review|create)\b/i.test(brief)
+    ) || /^\s*(investigate|analy[sz]e|improve|assess|review)\s+[\w-]+\s*[.!?]?$/i.test(brief)
   );
 }
 
