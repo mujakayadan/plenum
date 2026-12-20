@@ -93,7 +93,7 @@ Use `plenum_quality id=ID` for the structured score and LaTeX draft, or download
 
 Regenerate the five plots from the repository root with `uv run paper/figures/plots.py`. Build the [evidence exchange paper](../paper/main.tex) from its directory with `pdflatex -no-shell-escape main.tex`, `bibtex main` and two further LaTeX passes in a clean build directory. Keep generated auxiliary files out of the repository.
 
-The `notify-blog.yml` workflow validates paper pull requests without the dispatch secret. After validation, pushes changing `paper/**` on `mujakayadan/feat/experiment-papers` notify `mujakayadan/portfolio` through the `paper-updated` repository event. Only the notification job receives the repository secret `BLOG_DISPATCH_TOKEN`. The token needs permission to dispatch to the portfolio repository. Publication requires the portfolio deploy workflow to import the same branch. Update the source and both portfolio checkouts together if the publication branch changes. Keep private drafts outside this branch.
+The `notify-blog.yml` workflow validates paper pull requests without the dispatch secret. After validation, pushes changing `paper/**` or the publication workflow on `mujakayadan/feat/experiment-papers` notify `mujakayadan/portfolio` through the `paper-updated` repository event. Only the notification job receives the repository secret `BLOG_DISPATCH_TOKEN`. The token needs permission to dispatch to the portfolio repository. Publication requires the portfolio deploy workflow to import the same branch. Update the source and both portfolio checkouts together if the publication branch changes. Keep private drafts outside this branch.
 
 ## Tracked decisions
 

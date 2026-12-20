@@ -9,6 +9,7 @@ on:
     branches: [mujakayadan/feat/experiment-papers]
     paths:
       - "paper/**"
+      - ".github/workflows/notify-blog.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,15 +21,15 @@ concurrency:
 
 jobs:
   validate:
-    uses: mujakayadan/portfolio/.github/workflows/validate-paper-reusable.yml@29f7e5f52416ef7fe9a67d50de0e4381ebd94e41
+    uses: mujakayadan/portfolio/.github/workflows/validate-paper-reusable.yml@d60b3fccdc6b6e42aa34673eefac9b177522c190
     with:
-      portfolio_ref: 29f7e5f52416ef7fe9a67d50de0e4381ebd94e41
+      portfolio_ref: d60b3fccdc6b6e42aa34673eefac9b177522c190
       bib_file: refs.bib
 
   notify:
     needs: validate
     if: github.repository == 'mujakayadan/plenum' && github.event_name != 'pull_request' && github.ref == 'refs/heads/mujakayadan/feat/experiment-papers'
     permissions: {}
-    uses: mujakayadan/portfolio/.github/workflows/notify-paper-updated.yml@29f7e5f52416ef7fe9a67d50de0e4381ebd94e41
+    uses: mujakayadan/portfolio/.github/workflows/notify-paper-updated.yml@d60b3fccdc6b6e42aa34673eefac9b177522c190
     secrets:
       BLOG_DISPATCH_TOKEN: ${{ secrets.BLOG_DISPATCH_TOKEN }}
