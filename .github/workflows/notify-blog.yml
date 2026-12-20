@@ -1,0 +1,34 @@
+name: Validate and publish the Plenum paper
+
+on:
+  pull_request:
+    paths:
+      - "paper/**"
+      - ".github/workflows/notify-blog.yml"
+  push:
+    branches: [mujakayadan/feat/experiment-papers]
+    paths:
+      - "paper/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    uses: mujakayadan/portfolio/.github/workflows/validate-paper-reusable.yml@29f7e5f52416ef7fe9a67d50de0e4381ebd94e41
+    with:
+      portfolio_ref: 29f7e5f52416ef7fe9a67d50de0e4381ebd94e41
+      bib_file: refs.bib
+
+  notify:
+    needs: validate
+    if: github.repository == 'mujakayadan/plenum' && github.event_name != 'pull_request' && github.ref == 'refs/heads/mujakayadan/feat/experiment-papers'
+    permissions: {}
+    uses: mujakayadan/portfolio/.github/workflows/notify-paper-updated.yml@29f7e5f52416ef7fe9a67d50de0e4381ebd94e41
+    secrets:
+      BLOG_DISPATCH_TOKEN: ${{ secrets.BLOG_DISPATCH_TOKEN }}
