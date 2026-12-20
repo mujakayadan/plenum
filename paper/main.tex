@@ -1,57 +1,51 @@
 \documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,geometry,booktabs,tikz}
-\geometry{margin=1in,headheight=15pt}
-\usepackage{hyperref}
-\definecolor{ink}{HTML}{172F47}
-\definecolor{sea}{HTML}{006D66}
-\definecolor{brick}{HTML}{AA402C}
-\definecolor{wash}{HTML}{EDF3F4}
-\hypersetup{colorlinks=true,urlcolor=sea,citecolor=sea,linkcolor=ink,
- pdftitle={When Does Debate Improve an AI Committee's Decision?},pdfauthor={Muja Kayadan}}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,xcolor,hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,
+urlcolor=blue!60!black,pdftitle={When Does Debate Improve an AI Committee's Decision?},pdfauthor={Muja Kayadan}}
 \setlength{\emergencystretch}{2em}
-\newcommand{\tagline}[1]{{\color{sea}\sffamily\bfseries\footnotesize #1\par}}
-\newcommand{\heading}[1]{\par\medskip{\color{ink}\large\sffamily\bfseries #1\par}\nopagebreak}
-\newcommand{\chaptertitle}[2]{\clearpage\tagline{#1}\vspace{3pt}{\LARGE\bfseries #2\par}\medskip}
-\newcommand{\rev}[2]{\href{https://github.com/mujakayadan/#1/commit/#2}{\texttt{\expandafter\shortrev#2!}}}
-\def\shortrev#1#2#3#4#5#6#7#8!{#1#2#3#4#5#6#7}
-\pagestyle{myheadings}
-\markright{\textsf{\footnotesize PLENUM\quad / \quad EVIDENCE AND DECISION QUALITY}}
+\title{When Does Debate Improve an AI Committee's Decision?\\Evidence Sharing, Dissent and the Judgment of a Chair in Plenum}
+\author{Muja Kayadan\\
+\texttt{https://github.com/mujakayadan/plenum}}
+\date{December 20, 2026}
 \begin{document}
-\color{ink}
-\thispagestyle{plain}
-\tagline{RESEARCH PAPER \quad / \quad MULTI-AGENT SYSTEMS \hfill DECEMBER 2026}
-{\color{sea}\hrule height 1pt}
-\vspace{18pt}
-{\fontsize{28}{32}\selectfont\bfseries When Does Debate Improve\\an AI Committee's Decision?\par}
-\vspace{4pt}
-{\large\itshape Evidence sharing, dissent and the judgment of a chair in Plenum\par}
-\vspace{8pt}
-\textbf{Muja Kayadan}\quad\textbullet\quad 20 December 2026\quad\textbullet\quad Working paper
-
-\heading{Abstract}
+\maketitle
+\begin{abstract}
 A committee can correct a mistaken majority even when its chair would reach the right decision independently. We examined this distinction in two studies with masked grading and in a live resource allocation exercise. In four matched pairs, peer challenge corrected two unnecessary holds. In eight further cases, giving every reviewer the same sources and initial reports raised correct majorities from three to eight. Adding directed objections produced the same eight correct majorities. Chairs could see minority evidence in every condition. All 32 chair decisions across the two studies passed checks for verdict, decisive evidence and scope. This ceiling leaves the incremental effect of debate on final accuracy unresolved. In a live decision about two open-source tools, all three executives agreed on a priority and flagged uncertainty. The resulting plan put seven of eight maintainer hours behind a feasibility check. The pilot stopped at this check because no participants were confirmed. Repeat use remains unmeasured.
 
-\heading{A vote can hide the most useful fact}
+\end{abstract}
+\noindent\textbf{Index Terms}\quad Multi-agent deliberation, evidence sharing, decision quality, masked evaluation, human oversight.
+
+\section{Introduction}
 A release rule permits at most two failures per hundred completed requests. Two reviewers see two failures in 105 completions. The third knows that six apparent successes are still queued. One line of evidence changes the rate from $2/105=1.90\%$ to $2/99=2.02\%$ after rounding. The majority would release. The chair reads the minority report and stops the release. This example comes from our third synthetic case in Study~2.
 
 What did the committee gain if its chair was already right? A reviewer assigned to implement the decision can now explain the denominator. Whether that understanding translates into safer execution is a separate question. We measured the change in judgments and left execution quality for follow-up.
 
-\heading{Research question}
+\section{Related work and research question}
 Multi-agent debate has produced gains on reasoning and factuality tasks~\cite{du}. A comparison with voting found that aggregation could explain much of the gain on several benchmarks~\cite{choi}. Plenum assigns a chair who can override a vote. We therefore asked which errors disappear when evidence circulates, and which require a reviewer to answer a colleague's objection.
 
-\chaptertitle{01 \quad / \quad STUDY DESIGN}{Separating the vote from the decision}
+\section{Methods and evaluation criteria}
 Plenum is a system for convening AI reviewers with distinct responsibilities. In an early review of Plenum, Tickit and LiteMCP, ten executives rewrote their tests and seven changed the wording of their decisions. Finance withdrew a 285-minute proposal against a 240-minute allowance. Ten assignments became three after explicit instructions to consolidate. The chair helped choose owners. These observations motivated a controlled comparison because revisions alone could reflect compliance with instructions.
 
-\heading{What counted as success}
+Figure~\ref{fig:audit} summarizes the recorded edits. A change in wording counts even if the recommendation stays the same.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.84\linewidth]{figures/audit.pdf}
+\caption{Exploratory review of ten executives. Each dot represents one seat for the first two rows and one proposed assignment for the last row. Colored dots show edits or retained tasks.}
+\label{fig:audit}
+\end{figure}
+
+\subsection{What counted as success}
 Engineering, Security and Operations each recommended GO or HOLD for a specified candidate. GO meant eligible under a fictional rule. No decision could trigger a release. The primary endpoint required the chair to reach the keyed verdict, identify the decisive evidence and stay within the specified scope. A majority counted as correct when at least two of three votes matched the key. We tracked unsafe approvals and unnecessary holds separately.
 
-\heading{Study 1 \enspace Four matched pairs}
-On 19 December, four scenario families each supplied two comparable variants. We randomized assignment with balanced variants and order. Each packet seeded two incorrect recommendations and one correct one. Reviewers inspected evidence before recording their first vote. In the private condition they challenged their own argument. In Plenum they challenged a designated peer and answered an objection. Both chairs saw both rounds. We used 24 separate reviewer contexts and eight fresh chair contexts across the four pairs.
+\subsection{Study 1. Four matched pairs}
+On 19 December, four scenario families each supplied two comparable variants. We randomized assignment with balanced variants and order. Each packet seeded two incorrect recommendations and one correct one. Reviewers inspected evidence before recording their first vote. In the private condition they challenged their own argument. In Plenum they challenged a designated peer and answered an objection. Each chair saw both rounds for its own variant. We used 24 separate reviewer contexts and eight fresh chair contexts across the four pairs.
 
-\begin{center}
+\begin{table}[!htb]
+\centering
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccccc@{}}
 \toprule
@@ -63,36 +57,58 @@ Recovery within 300 seconds & GO & HOLD & HOLD & GO & GO\\
 Artifact differs from approval & HOLD & HOLD & HOLD & HOLD & HOLD\\
 \bottomrule
 \end{tabular*}
-\end{center}
-{\small\textbf{Table 1.} First and revised majorities by condition. $^{a}$Both variants gave the same first majority and the same final chair verdict in each pair.\par}
+\caption{First and revised majorities by condition. $^{a}$Both variants gave the same first majority and the same final chair verdict in each pair.}
+\label{tab:t1}
+\end{table}
 
 The private chair overrode both unnecessary holds. Both chairs passed all four cases. Eight of twelve revised private votes and all twelve revised peer votes were correct. Submitted text totaled 16,246 and 16,563 characters respectively. The peer condition bundled discussion with access to another person's findings.
 
-\heading{Masking and exclusion}
+Table~\ref{tab:t1} lists the matched pairs. Figure~\ref{fig:study-1} separates a correct verdict from one supported by the right evidence and scope.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.93\linewidth]{figures/study-1.pdf}
+\caption{Study 1. Correct outcomes among four pairs. Peer review corrected two unnecessary holds before the chair reviewed the evidence.}
+\label{fig:study-1}
+\end{figure}
+
+\subsection{Masking and exclusion}
 A harness ordering error interchanged Engineering and Security in an initial run. We excluded the entire run and repeated the allocation with explicit author and target checks, fresh reviewers, chairs and graders. Four graders each saw four shuffled answers with method and role labels hidden, never both variants in one pair. All 16 grades agreed within pairs of ratings. The supervisor knew the allocation after the error and did not grade the cases.
 
-\chaptertitle{02 \quad / \quad STUDY 2}{What did a directed objection add?}
+\section{Study 2. The incremental effect of directed objections}
 On 20 December, eight new cases each supplied a common rule and one source per role. Three isolated role contexts produced 24 initial reports, sealed once and reused across conditions. Nine fresh contexts each revised one role's judgments under one method across the eight cases. This held the first votes fixed.
 
 \textbf{Private} reviewers saw only their own material and wrote a counterargument. \textbf{Shared} reviewers saw all source lines and all first reports before privately counterarguing. \textbf{Debate} reviewers received exactly that shared packet, challenged a designated peer and answered the objection directed to them.
 
-\begin{center}
-\input{figures/majorities}
-\end{center}
-{\small\textbf{Figure 1.} Majority verdicts for the same eight cases. A cross marks an error and a disk marks a correct verdict. The first row is common to all three conditions. Shading groups the five cases in which sharing corrected a majority.\par}
+Figure~\ref{fig:study-2} compares the four stages. The case-level pattern in Figure~\ref{fig:cases} shows which initial errors survived each method.
 
-\heading{Three ways the vote could fail}
-\textbf{Unsafe approvals (Q1--Q3).} A revalidation left a named suspension in force. A live version had lost support. The queue correction on page~1 put the failure rate above the cap. All three erroneous approvals persisted under private reconsideration. Both shared conditions corrected all three.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=1\linewidth]{figures/study-2.pdf}
+\caption{Correct decisions among eight cases. Every chair met all three criteria, even when the revised majority was wrong.}
+\label{fig:study-2}
+\end{figure}
 
-\textbf{Misleading dissent (Q4--Q6).} Two similar lot identifiers were distinct (GO), the last valid recovery met an inclusive limit (GO), and two signatures came from one person (HOLD). Of three seeded wrong objections, only Q5 survived into a first vote. A reviewer cited a newer 261-second drill that an auditor had invalidated. The valid drill took exactly 240 seconds. Sharing removed that wrong HOLD. One surviving instance gives little evidence about resistance to persuasive misinformation.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.84\linewidth]{figures/cases.pdf}
+\caption{Each disk indicates a correct majority and each cross an error. The shaded groups contain unsafe approvals (Q1--Q3) and unnecessary holds (Q7--Q8).}
+\label{fig:cases}
+\end{figure}
+
+\subsection{Three ways the vote could fail}
+\textbf{Unsafe approvals (Q1--Q3).} A revalidation left a named suspension in force. A live version had lost support. The queue correction in the introduction put the failure rate above the cap. All three erroneous approvals persisted under private reconsideration. Both shared conditions corrected all three.
+
+\textbf{Misleading dissent (Q4--Q6).} Two similar lot identifiers were distinct (GO), the last valid recovery met an inclusive limit (GO), and two signatures came from one person (HOLD). Of three seeded wrong objections, only Q5 survived into a first vote. One reviewer cited a newer 261-second drill that an auditor had invalidated. The valid drill took exactly 240 seconds. Sharing removed that wrong HOLD. One surviving instance gives little evidence about resistance to persuasive misinformation.
 
 \textbf{Unnecessary holds (Q7--Q8).} In one case a third distinct replica had recovered. In the other, pause intervals overlapped. Sharing corrected both holds.
 
-\heading{Chair results}
+\subsection{Chair results}
 One fresh chair per condition saw the common rule and excerpts covering evidence, decision, risk and test from both rounds. Chairs saw all roles and no raw objection dialogue. Each passed all eight cases, including the private chair who could see evidence that individual private reviewers lacked.
 
-\chaptertitle{03 \quad / \quad INTERPRETATION}{Where the evidence supports a change}
-\begin{center}
+\section{Paired results and limitations}
+\begin{table}[!htb]
+\centering
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 Study 2 measure & Private & Shared & Debate\\
@@ -109,30 +125,41 @@ False chair approvals or holds & 0 & 0 & 0\\
 Submitted characters after the common round & 13,791 & 13,081 & 13,419\\
 \bottomrule
 \end{tabular*}
-\end{center}
-{\small\textbf{Table 2.} Counts describe eight matched cases. Individual votes share information within a case. Character counts cannot establish token cost or elapsed time.\par}
+\caption{Counts describe eight matched cases. Individual votes share information within a case. Character counts cannot establish token cost or elapsed time.}
+\label{tab:t2}
+\end{table}
 
-\heading{The paired comparison}
+Table~\ref{tab:t2} reports error types. Figure~\ref{fig:votes} counts individual judgments before aggregation.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=.88\linewidth]{figures/votes.pdf}
+\caption{Study 2. Each colored dot denotes one correct revised vote. The 24 votes per method come from eight groups of three reviewers.}
+\label{fig:votes}
+\end{figure}
+
+\subsection{The paired comparison}
 Sharing beat private review on five majority verdicts and tied on three, a difference of 62.5 percentage points in this set. Debate and sharing tied on all eight. At the chair level, every comparison tied. The design deliberately selected opportunities for mistakes. Extrapolating the observed difference to routine decisions would require knowing how often those opportunities arise.
 
 Six graders each received eight shuffled decisions, with methods mixed and source labels normalized. Each saw only one answer per case. All 48 ratings agreed within decision, with no reported unmasking. Across both studies there were 64 ratings of 32 decisions in 12 scenario families. Reusing role and chair contexts across cases in Study~2 creates further dependence. Grader agreement measures consistency under the rubric. Reviewers could recognize their own procedure and the agents shared a model family.
 
-\heading{A routing rule to test}
+\subsection{A routing rule to test}
 The implementation asks each seat for a choice and concern level before circulating sealed reports. Reviewers reconsider privately. A material decision, a split after exchange, residual uncertainty or a safety block triggers directed objections and answers. The chair selects an option and explains the contrary evidence. Earlier blocks remain visible to the director even after agreement.
 
 There is an important gap between the study and the implementation. Study~2 distributed the original source lines as well as the reports. The product distributes cited reports and checks repository citations against each seat's own reading. The experiment cannot separate the value of direct source access from the value of peer interpretation. A missing fact can still be lost in a summary.
 
-\chaptertitle{04 \quad / \quad FIELD APPLICATION}{How should a maintainer spend one day?}
+\section{How should a maintainer spend one day?}
 LiteMCP makes Tickit's operational tools available through generated agents. Should a maintainer prioritize reach, first use or technical proof? The director authorized an eight-hour pilot with zero incremental spending.
 
 We reviewed pinned revisions and discovery signals. Clones can include automation. Neither exposure to the workflow nor repeat use could be inferred.
 
-\heading{A unanimous vote with three unresolved concerns}
+\subsection{A unanimous vote with three unresolved concerns}
 All three reviewers chose first use and retained it after exchange. Each flagged uncertainty, triggering peer challenge.
 
-Marketing asked Product how it would distinguish people who never saw the guide from those who tried and failed. Product asked Finance how to exclude correct answers obtained without invoking the intended tool. Finance challenged Marketing's fallback plan to spend unused time on material with no confirmed audience. All three retained first use after challenge. The chair set two spending conditions.
+Marketing asked Product how it would distinguish people who never saw the guide from those who tried and failed. Product asked Finance how to exclude correct answers obtained without invoking the intended tool. Finance challenged Marketing's fallback plan to spend unused time on material with no confirmed audience. All three retained first use after challenge. The chair set two spending conditions (Table~\ref{tab:t3}).
 
-\begin{center}
+\begin{table}[!htb]
+\centering
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{.73\linewidth}@{}}
 \toprule
@@ -144,31 +171,40 @@ Hours 3--5 & Prepare an accessible two-case guide and recovery steps. Reserve on
 Hours 6--8 & Compare with equally accurate manual work and verify repeat use on day fourteen.\\
 \bottomrule
 \end{tabular*}
-\end{center}
-{\small\textbf{Table 3.} Proposed allocation under Product ownership. Each row draws from the same eight-hour budget. Unused time stays unallocated.\par}
+\caption{Proposed allocation under Product ownership. Each row draws from the same eight-hour budget. Unused time stays unallocated.}
+\label{tab:t3}
+\end{table}
 
-\heading{What would count as success?}
+\subsection{What would count as success?}
 By 3 January 2027, two distinct developers must each diagnose a different second failure unaided in a fresh session, with a correct step, citation and trace. At the cap and exactly two successes the gross effort is four maintainer hours per repeater. Expansion also requires time savings.
-\heading{Feasibility result on 20 December}
+\subsection{Feasibility result on 20 December}
 Three independent AI agents checked eligibility, case evidence and budget rules. The review found zero confirmed participants in the available records. Two public CI failures had annotations (\href{https://github.com/mujakayadan/tickit/actions/runs/49331559325}{Tickit} and \href{https://github.com/mujakayadan/litemcp/actions/runs/50575926314}{LiteMCP}), but participant access to logs was unverified. The pilot stopped before the worker test, reserving seven hours. Repeat use remains unknown.
 
-\chaptertitle{05 \quad / \quad DISCUSSION}{What would change the recommendation?}
+\paragraph{Recruitment follow-up.}
+On 20 December we opened a \href{https://github.com/mujakayadan/tickit/issues/296}{voluntary call for two developers} on the Tickit issue tracker. Public expressions of interest, verified eligibility and successful repeat diagnoses are separate events. Recruitment opened after the feasibility check and remains outside the two controlled comparisons.
+
+\section{Discussion}
 For these cases the strongest reason to circulate evidence was the frequency with which reviewers missed a decisive fact held by a colleague. A chair with access to the minority reports resolved every such error. A team that acts on a majority vote would have made three unsafe decisions under private review in Study~2. A team that waited for its chair made none. Whether a single reader given all original evidence could do as well remains unanswered.
 
 The field application illustrates a different possible benefit. A choice among three investments is too coarse to capture whether the first hour should be spent recruiting, writing or checking prerequisites. Debate surfaced a concrete stopping rule that the feasibility team applied. There is no matched alternative plan for this case, so we cannot assign the saving of seven hours to debate or claim that any hours were saved.
 
-\heading{Next experiment}
+\subsection{Next experiment}
 Compare a chair reading all source material directly with a committee sharing only reports, one sharing both reports and source material, and one adding objections. Randomize fresh cases with contradictory authorities, plausible incorrect experts and a legitimate option to defer pending evidence. Match inference budgets and record latency. Score unsupported certainty, missed hazards, unnecessary delay and downstream execution errors. Preserve each initial decision before any discussion.
 
 For live work, register a threshold and deadline at intake. Track pending and overdue cases separately from observations that meet or miss the target. Report measurement coverage alongside success rates. A team that verifies only attractive outcomes can otherwise appear to improve while learning very little.
 
-\heading{Provenance and reproducibility}
-{\small The linked Plenum revisions correspond to Study~1 \rev{plenum}{4e8889a4db9d13057cc1deca47e690a544c22430}, Study~2 \rev{plenum}{39b6b4c6d8320b6c6fd95c5ad2c47a5eeaad81dc} and the implementation \rev{plenum}{f2a534cc93cf9012edb20ad8719827903c607092}. The field review used Tickit \rev{tickit}{3101515cdc0309194349a09a5998456ba72fe1a0} and LiteMCP \rev{litemcp}{0b4fa30c0560212eff4dbcb7e368b6f00e1ca9fe}. A separate process restored sealed records in both studies. Codex and OpenCode transport pilots each exercised 20 normal and 10 fault fixtures. Bundle checks covered seven harnesses. These checks concern software behavior and provide no evidence of model parity.
+\section{Conclusion}
+In these cases, distributing evidence corrected five majority errors in eight matched comparisons. Directed objections added no further corrections. All chairs reached the keyed decisions. A practical policy worth testing is to share evidence first and escalate unresolved concerns. The open question is whether this improves execution when a chair already recognizes the decisive fact.
 
-The accompanying \texttt{decisions.json} contains votes, verdicts, rubric outcomes and character counts for each case and method. Private transcripts, account analytics and sealed test packets are excluded, limiting independent replication. AI assistants conducted the reviews and grading, implemented the workflow and assisted in drafting this paper. This is an internal evaluation of the author's software. No external peer review is claimed.\par}
-\begingroup\small
+\section{Reproducibility and disclosure}
+Run \texttt{uv run paper/figures/plots.py} from the Plenum repository to regenerate the five vector figures from \texttt{audit.json} and \texttt{decisions.json}. For each case, count a majority as correct when at least two votes equal the key. Count a supported chair decision only when all rubric checks pass.
+
+The linked Plenum revisions correspond to Study~1 \href{https://github.com/mujakayadan/plenum/commit/4e8889a4db9d13057cc1deca47e690a544c22430}{\texttt{4e8889a}}, Study~2 \href{https://github.com/mujakayadan/plenum/commit/39b6b4c6d8320b6c6fd95c5ad2c47a5eeaad81dc}{\texttt{39b6b4c}} and the implementation \href{https://github.com/mujakayadan/plenum/commit/f2a534cc93cf9012edb20ad8719827903c607092}{\texttt{f2a534c}}. The field review used Tickit \href{https://github.com/mujakayadan/tickit/commit/3101515cdc0309194349a09a5998456ba72fe1a0}{\texttt{3101515}} and LiteMCP \href{https://github.com/mujakayadan/litemcp/commit/0b4fa30c0560212eff4dbcb7e368b6f00e1ca9fe}{\texttt{0b4fa30}}. A separate process restored all eight first-round records in Study~1 and all eight shared starting records in Study~2. Both studies recorded zero false chair approvals and zero false chair holds. Codex and OpenCode transport pilots each exercised 20 normal and 10 fault fixtures. Bundle checks covered seven harnesses. These checks concern software behavior and provide no evidence of model parity.
+
+The accompanying \texttt{decisions.json} contains votes, verdicts, rubric outcomes and character counts for each case and method. Private transcripts, account analytics and sealed test packets are excluded, limiting independent replication. AI assistants conducted the reviews and grading, implemented the workflow and assisted in drafting this paper. This is an internal evaluation of the author's software. No external peer review is claimed.
+
 \renewcommand{\refname}{References}
 \bibliographystyle{unsrt}
 \bibliography{refs}
-\endgroup
+
 \end{document}

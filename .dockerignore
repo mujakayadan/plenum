@@ -2,6 +2,6 @@
 .next
 node_modules
 coverage
-papers/
+paper/
 .env
 .env*.local

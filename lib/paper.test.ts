@@ -3,9 +3,7 @@ import { paper } from "./paper.ts";
 
 it("defaults to papers for studies without expanding ordinary project reviews", () => {
   expect(project("Run a benchmark").reporting).toContain("research paper");
-  expect(project("Check the idea", undefined, "internal,research").reporting).toContain(
-    "papers/<slug>",
-  );
+  expect(project("Check the idea", undefined, "internal,research").reporting).toContain("paper/");
   expect(project("Review onboarding")).not.toHaveProperty("reporting");
 });
 

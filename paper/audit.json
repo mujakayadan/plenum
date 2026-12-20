@@ -1,0 +1,72 @@
+[
+  {
+    "seat": "Sales",
+    "decisionEdited": true,
+    "testEdited": true,
+    "before": 1,
+    "after": 0
+  },
+  {
+    "seat": "Marketing",
+    "decisionEdited": true,
+    "testEdited": true,
+    "before": 1,
+    "after": 0
+  },
+  {
+    "seat": "Security",
+    "decisionEdited": true,
+    "testEdited": true,
+    "before": 1,
+    "after": 0
+  },
+  {
+    "seat": "Legal",
+    "decisionEdited": false,
+    "testEdited": true,
+    "before": 1,
+    "after": 0
+  },
+  {
+    "seat": "HR",
+    "decisionEdited": true,
+    "testEdited": true,
+    "before": 1,
+    "after": 0
+  },
+  {
+    "seat": "R&D",
+    "decisionEdited": true,
+    "testEdited": true,
+    "before": 1,
+    "after": 1
+  },
+  {
+    "seat": "Finance",
+    "decisionEdited": false,
+    "testEdited": true,
+    "before": 1,
+    "after": 0
+  },
+  {
+    "seat": "Product",
+    "decisionEdited": true,
+    "testEdited": true,
+    "before": 1,
+    "after": 1
+  },
+  {
+    "seat": "Engineering",
+    "decisionEdited": false,
+    "testEdited": true,
+    "before": 1,
+    "after": 1
+  },
+  {
+    "seat": "Operations",
+    "decisionEdited": true,
+    "testEdited": true,
+    "before": 1,
+    "after": 0
+  }
+]

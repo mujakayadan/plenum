@@ -52,7 +52,7 @@ The MCP server runs independently of the dashboard. Register node with the absol
 | plenum_review | Queue a human decision without sending a key through MCP |
 | plenum_hr | Search the optional Agora catalog for explicitly listed profiles and roles |
 
-Experiment reports default to research papers in `papers/<slug>/` in the code repository. Read [When Does Debate Improve an AI Committee’s Decision?](papers/plenum-evidence-exchange/main.pdf) or inspect the [source and case data](papers/plenum-evidence-exchange/). See [experiment reporting](docs/runbook.md#experiment-reporting) for draft generation and review.
+Experiment reports default to research papers in `paper/` in the code repository. Read [When Does Debate Improve an AI Committee’s Decision?](paper/main.pdf) or inspect the [source and case data](paper/). See [experiment reporting](docs/runbook.md#experiment-reporting) for draft generation and review.
 
 Try “Use Plenum to identify who should assess a launch, then explain the competing metrics.” A shared conversation is a simulation. A harness report is attributed by the caller. It cannot substitute for a sealed opinion or approval. Set EVP_MODEL and choose EVP_ADAPTER=ollama or EVP_ADAPTER=openai for a compatible loopback server. The chair synthesizes after every seat responds. Adversarial mode adds a challenger. Local debate mode gives each seat an isolated reply before synthesis.
 

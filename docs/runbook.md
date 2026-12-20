@@ -87,11 +87,11 @@ Check individual results on Workforce. A receipt records dispatch. Only ready dr
 
 ## Experiment reporting
 
-Default to a research paper for experiment reports, including stopped pilots. Keep the manuscript in the code repository under papers/<slug>/ with main.tex, refs.bib, a reviewed main.pdf, figures and sanitized data as applicable. Include the abstract, hypothesis, methods and controls, results with denominators, limitations, reproducibility and sources. Distinguish unmeasured outcomes from failures. Preserve the prescribed ballot format during review. Draft privately, verify citations, inspect the rendered pages and obtain publication approval.
+Default to a research paper for experiment reports, including stopped pilots. Keep the manuscript in the code repository under paper/ with main.tex, refs.bib, a reviewed main.pdf, figures and sanitized data as applicable. Include the abstract, hypothesis, methods and controls, results with denominators, limitations, reproducibility and sources. Distinguish unmeasured outcomes from failures. Use the research-paper-publisher conventions with a standard LaTeX title block, numbered sections, and reproducible vector figures for measured comparisons. Preserve the prescribed ballot format during review. Draft privately, verify citations, inspect the rendered pages and obtain publication approval.
 
 Use `plenum_quality id=ID` for the structured score and LaTeX draft, or download the draft from a completed tracked decision in the Observatory. From the repository root, `node lib/cli.ts paper ID` writes raw UTF-8 LaTeX to stdout. The unfiltered quality list stays compact. Each draft reflects the current observation status. It includes option names, the registered metric, counts, timestamps and abbreviated revision IDs. Check these for sensitivity. Private minutes, full evidence text and repository paths are excluded. Complete the case-specific methods, sources and interpretation using authorized evidence. For untracked studies use the same manuscript format with the original observations.
 
-Build the [evidence exchange paper](../papers/plenum-evidence-exchange/main.tex) from its directory with `pdflatex -no-shell-escape main.tex`, `bibtex main` and two further LaTeX passes in a clean build directory. Keep generated auxiliary files out of the repository.
+Regenerate the five plots from the repository root with `uv run paper/figures/plots.py`. Build the [evidence exchange paper](../paper/main.tex) from its directory with `pdflatex -no-shell-escape main.tex`, `bibtex main` and two further LaTeX passes in a clean build directory. Keep generated auxiliary files out of the repository.
 
 ## Tracked decisions
 
