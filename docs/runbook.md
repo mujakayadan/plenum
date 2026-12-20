@@ -91,7 +91,7 @@ Default to a research paper for experiment reports, including stopped pilots. Ke
 
 Use `plenum_quality id=ID` for the structured score and LaTeX draft, or download the draft from a completed tracked decision in the Observatory. From the repository root, `node lib/cli.ts paper ID` writes raw UTF-8 LaTeX to stdout. The unfiltered quality list stays compact. Each draft reflects the current observation status. It includes option names, the registered metric, counts, timestamps and abbreviated revision IDs. Check these for sensitivity. Private minutes, full evidence text and repository paths are excluded. Complete the case-specific methods, sources and interpretation using authorized evidence. For untracked studies use the same manuscript format with the original observations.
 
-Build the LaTeX and BibTeX manuscript from its directory with `pdflatex -no-shell-escape main.tex`, `bibtex main` and two further LaTeX passes in a clean build directory. Keep generated auxiliary files out of the repository.
+Build the [evidence exchange paper](../papers/plenum-evidence-exchange/main.tex) from its directory with `pdflatex -no-shell-escape main.tex`, `bibtex main` and two further LaTeX passes in a clean build directory. Keep generated auxiliary files out of the repository.
 
 ## Tracked decisions
 
