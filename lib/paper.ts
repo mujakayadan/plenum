@@ -42,7 +42,7 @@ export function paper(m: Meeting) {
 A panel of ${m.seats.length} evaluated ${q.spec.choices.length} alternatives.
 The chair selected \emph{${literal(s.selected)}}. ${observation}
 \end{abstract}
-\noindent\textbf{Index Terms}\quad Evidence sharing, decision quality, multi-agent deliberation.
+\noindent\textbf{Index Terms} Evidence sharing, decision quality, multi-agent deliberation.
 \section{Introduction and hypothesis}
 The registered metric (${literal(s.metric)}) will reach ${s.direction === "at-least" ? "at least" : "at most"} ${s.target} within ${q.spec.days} days of closure. The deadline is ${s.due.slice(0, 16).replace("T", " ")} UTC.
 \section{Methods}
