@@ -14,8 +14,22 @@ import { deliberate, office } from "./meet.ts";
 import { command, schedule, tick } from "./runtime.ts";
 
 let dir: string, repo: string, key: string;
+function gitEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    NODE_ENV: process.env.NODE_ENV ?? "test",
+    GIT_TERMINAL_PROMPT: "0",
+  };
+  for (const [k, v] of Object.entries(process.env)) {
+    if (k !== "NODE_ENV" && v !== undefined && !k.toUpperCase().startsWith("GIT_")) env[k] = v;
+  }
+  return env;
+}
 const git = (...args: string[]) =>
-  promisify(execFile)("git", args, { cwd: repo, windowsHide: true });
+  promisify(execFile)("git", ["-c", `core.hooksPath=${join(dir, "hooks")}`, ...args], {
+    cwd: repo,
+    env: gitEnv(),
+    windowsHide: true,
+  });
 const spec = {
   repos: "first,second",
   brief: "Compare release readiness",
@@ -34,7 +48,7 @@ beforeEach(async () => {
   vi.stubEnv("EVP_DIRECTOR_KEY", key);
   await mkdir(root());
   await mkdir(repo);
-  await git("init", "-b", "pilot/feat/evidence");
+  await git("init", "--template=", "-b", "pilot/feat/evidence");
   await writeFile(join(repo, "README.md"), "Verified release\nNext steps\n");
   await writeFile(join(repo, "secrets.json"), "{}");
   await git("add", "README.md", "secrets.json");
@@ -44,6 +58,7 @@ beforeEach(async () => {
     "-c",
     "user.email=fixture@example.com",
     "commit",
+    "--no-verify",
     "-m",
     "test: record evidence",
   );
@@ -395,4 +410,35 @@ it("enforces product-thesis grounding, category verification and chair challenge
   );
   expect(chairMandate).toContain("narrows positioning");
   expect(chairMandate).toContain("category thesis");
+});
+
+it("isolates fixture git commands from inherited git hook environment variables", async () => {
+  const poison = join(dir, "poison-git");
+  for (const name of [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_PREFIX",
+  ]) {
+    vi.stubEnv(name, poison);
+  }
+  const { stdout } = await git("rev-parse", "--git-dir");
+  expect(stdout.trim()).toBe(".git");
+  await writeFile(join(repo, "NOTES.md"), "Hermetic commit\n");
+  await git("add", "NOTES.md");
+  await git(
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.com",
+    "commit",
+    "--no-verify",
+    "-m",
+    "test: verify hermetic fixture commit",
+  );
+  const log = await git("log", "-1", "--pretty=%s");
+  expect(log.stdout.trim()).toBe("test: verify hermetic fixture commit");
 });
