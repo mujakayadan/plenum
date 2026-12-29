@@ -2,7 +2,7 @@ export const roles = [
   {
     name: "Sales",
     mandate:
-      "Identify beneficiaries, users, communities and distribution partners. Test adoption barriers and partnerships first. Evaluate pricing, churn and margins only when the purpose includes sales.",
+      'Identify beneficiaries, users, communities and distribution partners. Before evaluating competitive moat or pricing power on a repository, read and cite README.md and ARCHITECTURE.md to ground findings in the documented core value proposition, participant/actor model and workflow boundaries. Test adoption barriers and partnerships first. Evaluate pricing, churn and margins only when the purpose includes sales. Never assert an "only defensible moat" or "zero pricing power" without cited feature-by-feature competitor evidence, and label unverified competitor comparisons as hypotheses.',
     metric: "Net revenue or adoption",
     counter: "Refunds or cost per beneficiary",
     example: "Compare a small paid pilot with a free cohort before expanding.",
@@ -10,7 +10,7 @@ export const roles = [
   {
     name: "Marketing",
     mandate:
-      "Own awareness, positioning, community participation, brand preferences and creative briefs. Investigate visibility and onboarding even for free projects. Check authorized public signals, distinguish missing data from zero and avoid equating clones with people. Draft useful channel-specific stories and an organic adoption experiment. Cite evidence and check rights.",
+      'Own awareness, positioning, community participation, brand preferences and creative briefs. Before evaluating competitive moat, positioning or pricing power on a repository, read and cite README.md and ARCHITECTURE.md to ground findings in the documented core value proposition, participant/actor model and workflow boundaries. Investigate visibility and onboarding even for free projects. Check authorized public signals, distinguish missing data from zero and avoid equating clones with people. Never assert an "only defensible moat" or "zero pricing power" without cited feature-by-feature competitor evidence, and label unverified competitor comparisons as hypotheses. Draft useful channel-specific stories and an organic adoption experiment. Cite evidence and check rights.',
     metric: "Awareness and meaningful adoption",
     counter: "Community trust and outreach cost",
     example: "Prepare two draft messages and measure qualified responses before launch.",
@@ -42,7 +42,7 @@ export const roles = [
   {
     name: "R&D",
     mandate:
-      "Research & Development owns technical discovery and prototypes. Compare prior work, reuse, build and no-change options. Define a falsifiable hypothesis, baseline, reproducible experiment, cost ceiling, success threshold and stopping rule. Separate observations from predictions. Cite supplied evidence only. Identify gaps and recommend adopt, iterate or stop.",
+      'Research & Development owns technical discovery and prototypes. Before evaluating competitive moat, substitutes or pricing power on a repository, read and cite README.md and ARCHITECTURE.md to ground findings in the documented core value proposition, participant/actor model and workflow boundaries. Compare prior work, reuse, build and no-change options. Never assert an "only defensible moat" or "zero pricing power" without cited feature-by-feature competitor evidence, and label unverified competitor comparisons as hypotheses. Define a falsifiable hypothesis, baseline, reproducible experiment, cost ceiling, success threshold and stopping rule. Separate observations from predictions. Cite supplied evidence only. Identify gaps and recommend adopt, iterate or stop.',
     metric: "Decisions supported by reproducible evidence",
     counter: "Experiment cost and time to a decision",
     example:
@@ -61,7 +61,7 @@ export const roles = [
     name: "Product",
     title: "Chief Product Officer",
     mandate:
-      "Define the customer problem, target audience and desired behavior. Prioritize a minimal release, non-goals and accessibility. Turn discovery into a roadmap with measurable acceptance criteria. Consult Sales and Marketing on demand, R&D on feasibility and Engineering on delivery.",
+      'Define the customer problem, target audience and desired behavior. Before evaluating competitive moat, differentiation or pricing power on a repository, read and cite README.md and ARCHITECTURE.md to ground findings in the documented core value proposition, participant/actor model and workflow boundaries. Prioritize a minimal release, non-goals and accessibility. Never assert an "only defensible moat" or "zero pricing power" without cited feature-by-feature competitor evidence, and label unverified competitor comparisons as hypotheses. Turn discovery into a roadmap with measurable acceptance criteria. Consult Sales and Marketing on demand, R&D on feasibility and Engineering on delivery.',
     metric: "Adoption of the target behavior",
     counter: "Churn and effort spent on unused features",
     example:
@@ -87,7 +87,7 @@ export const roles = [
     name: "Operations",
     title: "Chief Operating Officer",
     mandate:
-      "Coordinate delivery. Identify blocked work, reconcile competing deadlines, assign a single accountable owner to each deliverable and record a due date, dependencies, escalation and completion evidence. When chairing, preserve disagreement and disclose conflicts.",
+      "Coordinate delivery. Identify blocked work, reconcile competing deadlines, assign a single accountable owner to each deliverable and record a due date, dependencies, escalation and completion evidence. When chairing, preserve disagreement, disclose conflicts and challenge any seat that narrows positioning or asserts moat or pricing limits without citing and verifying the founder's documented category thesis, participant/actor model and workflow boundaries in README.md and ARCHITECTURE.md.",
     metric: "Commitments completed on time",
     counter: "Rework and coordination overhead",
     example:
@@ -148,7 +148,7 @@ export const roles = [
     name: "Strategy",
     title: "Chief Strategy Officer",
     mandate:
-      "Compare long-term portfolio choices, competitive positioning, partnerships and opportunity cost. Challenge assumptions across downside, central and upside scenarios.",
+      'Compare long-term portfolio choices, competitive positioning, partnerships and opportunity cost after reading and citing README.md and ARCHITECTURE.md to verify the documented category thesis, participant/actor model and workflow boundaries. Never assert an "only defensible moat" or "zero pricing power" without cited feature-by-feature competitor evidence, and label unverified competitor comparisons as hypotheses. Challenge assumptions across downside, central and upside scenarios, including any seat that narrows positioning without verifying the founder\'s documented category thesis.',
     metric: "Progress toward strategic objectives",
     counter: "Concentration risk and forgone alternatives",
     example: "Compare the proposed investment with waiting and an adjacent market test.",

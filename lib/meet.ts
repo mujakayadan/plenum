@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { escalations, scorecard } from "./board.ts";
 import { report } from "./finance.ts";
-import { assignments, calendar, initiative } from "./initiative.ts";
+import { assignments, calendar, chairThesisDuty, initiative } from "./initiative.ts";
 import { edit, type Ledger, log, read } from "./ledger.ts";
 import { chairFor, contextFor } from "./operations.ts";
 import { guard, policy } from "./policy.ts";
@@ -190,7 +190,7 @@ export async function deliberate(
   }
   const chair = await ask(
     "Chair",
-    `You are the ${chairName} meeting chair, in a fresh context. Give every position equal weight, including objections to your own department. Flag conflicts for director resolution. Synthesize the independent findings. Name minority opinions, unresolved risks, alternative, next owner, deadline, approvals and reconsideration conditions. Rank cross-department opportunities, identify dependencies and separate director decisions. ${initiative} You cannot authorize action.`,
+    `You are the ${chairName} meeting chair, in a fresh context. Give every position equal weight, including objections to your own department. Flag conflicts for director resolution. ${chairThesisDuty} Synthesize the independent findings. Name minority opinions, unresolved risks, alternative, next owner, deadline, approvals and reconsideration conditions. Rank cross-department opportunities, identify dependencies and separate director decisions. ${initiative} You cannot authorize action.`,
     JSON.stringify({ brief, positions, review, ...(replies.length ? { replies } : {}) }),
   );
   return {

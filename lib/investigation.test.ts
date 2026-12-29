@@ -2,7 +2,7 @@
 
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -10,7 +10,7 @@ import { confirm, preview, request } from "./control.ts";
 import { duePlan } from "./inquiry-worker.ts";
 import { investigate } from "./investigation.ts";
 import { digest, edit, read, root } from "./ledger.ts";
-import { office } from "./meet.ts";
+import { deliberate, office } from "./meet.ts";
 import { command, schedule, tick } from "./runtime.ts";
 
 let dir: string, repo: string, key: string;
@@ -329,3 +329,70 @@ it("carries purpose and all active charters through independent collection and f
     project: { full: true, previous: { summary: "Review adoption" } },
   });
 }, 30000);
+
+it("enforces product-thesis grounding, category verification and chair challenge duty across charters, skills, agents and synthesis", async () => {
+  const route = tools.plenum_cabinet?.run;
+  if (!route) throw Error("Missing cabinet");
+  const cabinet = (await route({ brief: "Review repository positioning", scope: "full" })) as {
+    recommended: { name: string; mandate: string; inquiry: string }[];
+  };
+
+  for (const seat of ["R&D", "Product", "Marketing", "Sales"]) {
+    const entry = cabinet.recommended.find((r) => r.name === seat);
+    expect(entry).toBeDefined();
+    expect(entry?.mandate).toContain("README.md");
+    expect(entry?.mandate).toContain("ARCHITECTURE.md");
+    expect(entry?.mandate).toContain("only defensible moat");
+    expect(entry?.mandate).toContain("zero pricing power");
+    expect(entry?.mandate).toContain("hypotheses");
+    expect(entry?.inquiry).toContain("Category & Differentiation Verification");
+    expect(entry?.inquiry).toContain("multi-human + multi-agent shared rooms");
+    expect(entry?.inquiry).toContain("workflow boundaries");
+  }
+
+  for (const slug of ["evp-rd", "evp-product", "evp-marketing", "evp-sales"]) {
+    const agent = await readFile(join("plugins", "plenum", "agents", `${slug}.md`), "utf8");
+    const skill = await readFile(join("plugins", "plenum", "skills", slug, "SKILL.md"), "utf8");
+    expect(agent.replace(/^readonly: true\r?\n/m, "")).toBe(skill);
+    for (const doc of [agent, skill]) {
+      expect(doc).toContain("README.md");
+      expect(doc).toContain("ARCHITECTURE.md");
+      expect(doc).toContain("## Category & Differentiation Verification");
+      expect(doc).toContain("multi-human + multi-agent shared rooms");
+      expect(doc).toContain("only defensible moat");
+      expect(doc).toContain("zero pricing power");
+      expect(doc).toContain("hypotheses");
+    }
+  }
+
+  for (const slug of ["evp-operations", "evp-strategy"]) {
+    const agent = await readFile(join("plugins", "plenum", "agents", `${slug}.md`), "utf8");
+    const skill = await readFile(join("plugins", "plenum", "skills", slug, "SKILL.md"), "utf8");
+    expect(agent.replace(/^readonly: true\r?\n/m, "")).toBe(skill);
+    expect(agent).toContain("narrows positioning");
+    expect(agent).toContain("category thesis");
+  }
+
+  const coreSkill = await readFile(
+    join("plugins", "plenum", "skills", "plenum-core", "SKILL.md"),
+    "utf8",
+  );
+  expect(coreSkill).toContain("README.md");
+  expect(coreSkill).toContain("ARCHITECTURE.md");
+  expect(coreSkill).toContain("Category & Differentiation Verification");
+  expect(coreSkill).toContain("narrows positioning");
+
+  let chairMandate = "";
+  await deliberate(
+    "independent",
+    "Assess positioning",
+    async (name, mandate) => {
+      if (name === "Chair") chairMandate = mandate;
+      return { model: "fixture", text: name };
+    },
+    async () => true,
+    ["Product", "Sales"],
+  );
+  expect(chairMandate).toContain("narrows positioning");
+  expect(chairMandate).toContain("category thesis");
+});

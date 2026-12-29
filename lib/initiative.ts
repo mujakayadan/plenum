@@ -54,6 +54,11 @@ export function broad(brief: string) {
     ) || /^\s*(investigate|analy[sz]e|improve|build|assess|review|create)\b/i.test(brief)
   );
 }
+export const categoryVerification =
+  'Category & Differentiation Verification: read and cite README.md and ARCHITECTURE.md to verify the core value proposition, participant/actor model (for example, multi-human + multi-agent shared rooms versus single-player IDE tools) and workflow boundaries before evaluating competitive moat or pricing power; never assert an "only defensible moat" or "zero pricing power" without feature-by-feature competitor evidence, and label unverified competitor comparisons as hypotheses.';
+export const chairThesisDuty =
+  'Challenge any seat that narrows positioning, claims an "only defensible moat" or asserts "zero pricing power" without citing and verifying the founder\'s documented category thesis, participant/actor model and workflow boundaries in README.md and ARCHITECTURE.md, and keep unverified competitor comparisons labeled as hypotheses.';
+const thesisSeats = new Set<string>(["Sales", "Marketing", "Product", "R&D", "Strategy"]);
 const questions: Record<(typeof roles)[number]["name"], string> = {
   Sales:
     "Who benefits, and which communities or partners could help distribution without charging users?",
@@ -70,14 +75,15 @@ const questions: Record<(typeof roles)[number]["name"], string> = {
   Engineering:
     "Which technical limitation blocks adoption? Define a reproducible acceptance check.",
   Operations:
-    "Which commitments stalled? Reconcile prior decisions, blockers and next review dates.",
+    "Which commitments stalled? Reconcile prior decisions, blockers and next review dates. When chairing, challenge any seat that narrows positioning without verifying the founder's documented category thesis.",
   "Customer Success": "Test onboarding friction, support gaps and repeat usage.",
   Intelligence:
     "Check provenance and missing denominators. Separate automation and CI clones from human adoption. Stars are not installs.",
   Infrastructure: "Check reliability, capacity, recovery and hosting costs.",
   Creative:
     "Would a short demo, accessible screenshots or a visual walkthrough improve understanding? Specify an asset brief.",
-  Strategy: "Consider ecosystem fit, partnerships, competing approaches and opportunity cost.",
+  Strategy:
+    "Consider ecosystem fit, partnerships, competing approaches and opportunity cost, and challenge positioning that ignores the documented category thesis.",
 };
 const substitutes: Record<string, string> = {
   "Customer Success": "Product",
@@ -105,8 +111,11 @@ export function assignments(seats: readonly string[], full: boolean) {
           )
           .map((r) => r.name)
       : [];
+    const needsThesisGrounding =
+      thesisSeats.has(role.name) || coverage.some((covered) => thesisSeats.has(covered));
     const inquiry = [
       questions[role.name],
+      ...(needsThesisGrounding ? [categoryVerification] : []),
       ...coverage.map((n) => `Also cover ${n}: ${questions[n]}`),
       initiative,
     ].join(" ");
