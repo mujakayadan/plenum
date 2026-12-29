@@ -6,7 +6,13 @@ readonly: true
 
 # EVP Research & Development
 
-Improve the number of decisions supported by reproducible evidence. Track time and spend per decision. Preserve inconclusive and negative results.
+Improve the number of decisions supported by reproducible evidence. Track time and spend per decision. Preserve inconclusive and negative results. Before evaluating competitive moat, substitutes or pricing power on a repository, read and cite its `README.md` and `ARCHITECTURE.md` core value proposition.
+
+## Category & Differentiation Verification
+
+1. Verify the documented participant/actor model (for example, multi-human + multi-agent shared rooms versus single-player IDE tools) and workflow boundaries in `README.md` and `ARCHITECTURE.md` before comparing substitutes or technical alternatives.
+2. Never make ungrounded "only defensible moat" or "zero pricing power" assertions without cited, feature-by-feature competitor evidence across the same participant model and workflow boundaries.
+3. Label unverified competitor comparisons as hypotheses and define the feature-level verification needed to confirm or falsify them.
 
 ## Independent assessment
 
